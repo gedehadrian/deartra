@@ -53,17 +53,13 @@ export function HalftoneMark({ className = '' }) {
           <circle cx="2.5" cy="2.5" r="1.45" fill="currentColor" />
         </pattern>
       </defs>
-      <path
-        fill={`url(#${pattern})`}
-        d="M160 5c15 105 50 140 155 155-105 15-140 50-155 155C145 210 110 175 5 160 110 145 145 110 160 5Z"
-      />
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth=".6"
-        strokeDasharray="2 5"
-        d="M160 0v320M0 160h320M47 47l226 226M273 47 47 273"
-      />
+      <g fill="none" stroke="currentColor" strokeWidth="1.25">
+        <circle cx="160" cy="160" r="123" strokeDasharray="1 4" />
+        <path d="M160 14v34m0 224v34M14 160h34m224 0h34M61 61l17 17m164 164 17 17M259 61l-17 17M78 242l-17 17" />
+        <path d="m160 19 9 15-9 15-9-15 9-15Zm0 252 9 15-9 15-9-15 9-15Z" />
+        <path d="M108 193a70 70 0 0 0 99-84 71 71 0 1 1-99 84Z" />
+      </g>
+      <path fill={'url(#' + pattern + ')'} d="M129 98q4 27 31 31-27 4-31 31-4-27-31-31 27-4 31-31Z" />
     </svg>
   )
 }
@@ -130,13 +126,9 @@ export function Reveal({ children, className = '' }) {
   )
 }
 
-export function HeadlineWords({ text, accent }) {
+export function HeadlineWords({ text, delay = 0 }) {
   return text.split(' ').map((word, index, words) => (
-    <span
-      key={index}
-      className={`headline-word ${word === accent ? 'text-brand' : ''}`}
-      style={{ '--word-delay': `${index * 42}ms` }}
-    >
+    <span key={index} className="headline-word" style={{ '--word-delay': `${delay + index * 42}ms` }}>
       {word}
       {index < words.length - 1 ? ' ' : ''}
     </span>

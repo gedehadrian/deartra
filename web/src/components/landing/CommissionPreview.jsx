@@ -1,64 +1,100 @@
 import { useId, useState } from 'react'
 
 const stages = [
-  { id: 'brief', label: 'Brief', caption: 'Klien menentukan karakter, suasana, dan detail karya.' },
-  { id: 'sketch', label: 'Sketsa', caption: 'Artist menyusun pose dan bentuk berdasarkan brief.' },
+  { id: 'brief', label: 'Brief', caption: 'Klien menentukan suasana, pemandangan, dan detail karya.' },
+  { id: 'sketch', label: 'Sketsa', caption: 'Artist menyusun komposisi dan menentukan arah cahaya.' },
   { id: 'final', label: 'Hasil akhir', caption: 'Artist mengirim karya untuk diperiksa dan disetujui klien.' },
 ]
 
-function CharacterStudy({ sketch }) {
-  const dots = useId()
-  const fur = sketch ? 'none' : '#111110'
+const portal = 'M172 247V144c0-46 48-80 88-116 40 36 88 70 88 116v103'
+const innerPortal = 'M188 242v-98c0-38 37-66 72-99 35 33 72 61 72 99v98Z'
+const nearMountains = 'M184 217l30-22 19 9 24-23 26 19 14-9 40 24v28H184Z'
+const farMountains = 'M184 195l39-42 14 12 29-36 19 31 12-9 40 44v51H184Z'
+
+function MoonGate({ sketch }) {
+  const clipId = useId()
+  const dotId = useId()
 
   return (
-    <svg className="studio-study" viewBox="0 0 520 290" aria-hidden="true" fill="none">
+    <svg className="studio-study" viewBox="0 0 520 304" aria-hidden="true" fill="none">
       <defs>
-        <pattern id={dots} width="4" height="4" patternUnits="userSpaceOnUse">
-          <circle cx="1.5" cy="1.5" r="1.02" fill="#111110" />
+        <clipPath id={clipId}>
+          <path d={innerPortal} />
+        </clipPath>
+        <pattern id={dotId} width="4" height="4" patternUnits="userSpaceOnUse">
+          <circle cx="1.3" cy="1.3" r=".7" fill="currentColor" />
         </pattern>
       </defs>
       {sketch ? (
-        <g stroke="#817f76" strokeDasharray="4 5">
-          <path d="M40 48h436M40 148h436M40 242h436M130 25v244M255 25v244M390 25v244" />
-          <ellipse cx="255" cy="134" rx="105" ry="76" />
+        <g stroke="#888" strokeWidth=".8" strokeDasharray="4 5">
+          <path d="M99 79h322M99 144h322M99 213h322M172 22v248M260 13v265M348 22v248" />
+          <circle cx="260" cy="145" r="112" />
+          <path d="m188 240 72-96 72 96" />
         </g>
       ) : (
-        <g>
-          <circle cx="270" cy="148" r="110" fill={`url(#${dots})`} opacity=".6" />
-          <path
-            d="M101 194c41 20 125 21 218-8s145-67 132-93c-9-18-48-23-101-16M94 191c-10-9-8-19 4-31"
-            stroke="#111110"
-            strokeWidth="1"
-          />
-          <path
-            d="M413 69q4 22 26 26-22 4-26 26-4-22-26-26 22-4 26-26ZM126 87q2 16 18 18-16 3-18 19-3-16-19-19 16-2 19-18ZM376 210q2 13 15 15-13 2-15 15-2-13-15-15 13-2 15-15Z"
-            fill="#111110"
-          />
-          <circle cx="117" cy="211" r="2" fill="#111110" />
-          <circle cx="447" cy="155" r="2.6" fill="#111110" />
-          <circle cx="338" cy="43" r="2.1" fill="#111110" />
-        </g>
+        <>
+          <g stroke="currentColor" strokeWidth=".8">
+            <circle cx="260" cy="145" r="113" opacity=".22" />
+            <path
+              d="M126 146a134 134 0 0 1 18-67m232 0a134 134 0 0 1 18 67M123 155c15 14 69 25 137 25s122-11 137-25"
+              opacity=".4"
+            />
+            <path d="M139 212h26m190 0h26m-250 5h31m196 0h31M115 83h21m248 0h21M126 72v22m268-22v22" opacity=".48" />
+          </g>
+          <g fill="currentColor">
+            <path d="M118 113q2 13 15 15-13 2-15 15-2-13-15-15 13-2 15-15Zm284 14q2 13 15 15-13 2-15 15-2-13-15-15 13-2 15-15Z" />
+            <path d="m159 60 3 5-3 5-3-5Zm203 35 3 5-3 5-3-5Zm-202 86 3 5-3 5-3-5Zm216 10 3 5-3 5-3-5Z" />
+            <circle cx="145" cy="157" r="1.4" />
+            <circle cx="381" cy="115" r="1.4" />
+          </g>
+        </>
       )}
-      <g stroke="#111110" strokeWidth={sketch ? 2 : 2.8} strokeLinecap="round" strokeLinejoin="round">
+      <g clipPath={`url(#${clipId})`}>
+        {!sketch && <path d={innerPortal} fill="#111" />}
+        {!sketch && <path d="M183 167q78-36 154 0v64H183Z" fill={`url(#${dotId})`} color="#fff" opacity=".55" />}
         <path
-          d="M171 253c2-25 17-48 49-57l68-1c37 9 59 27 66 58-40 20-123 33-183 0Z"
-          fill={sketch ? 'none' : '#efede5'}
+          d="M279 68a25 25 0 1 0 19 34 22 22 0 0 1-19-34Z"
+          fill={sketch ? 'none' : '#fff'}
+          stroke={sketch ? 'currentColor' : 'none'}
+          strokeWidth="1.2"
         />
         <path
-          d="M217 201c-28-4-56-34-51-73l-11-72q-2-10 8-5l60 28q29-8 56 0l58-28q10-5 9 5l-12 72c4 38-19 66-53 73-18 8-47 7-64 0Z"
-          fill={fur}
+          d={farMountains}
+          fill={sketch ? 'none' : '#939393'}
+          stroke={sketch ? 'currentColor' : 'none'}
+          strokeWidth="1.15"
         />
-        <path d="m172 73 10 43 27-24-37-19Zm158 0-10 43-25-24 35-19Z" fill={sketch ? 'none' : '#efede5'} />
-        <path d="M207 208q44 23 88 0l12 17q-38 25-94 5l-27-13 21-9Z" fill={sketch ? 'none' : '#111110'} />
-        <path d="M286 222q13 21 36 30l12-13q-15-8-32-22" stroke={sketch ? '#111110' : '#efede5'} />
+        {!sketch && <path d="m254 145 12-16 19 31-15-12-6 4-3-8-7 1Zm-43 21 12-13 14 12-9-4-4 4-3-3Z" fill="#eee" />}
         <path
-          d="M209 144q9-16 26 0m32 0q17-16 26 0m-46 16 6 5 6-5m-6 5q-2 11-13 7m13-7q2 11 13 7m-65-14-28-4m24 12-25 5m132-13 28-4m-25 12 25 5"
-          stroke={sketch ? '#111110' : '#efede5'}
+          d={nearMountains}
+          fill={sketch ? 'none' : '#404040'}
+          stroke={sketch ? 'currentColor' : 'none'}
+          strokeWidth="1.15"
         />
+        {!sketch && (
+          <path d="M225 233c12-9 40-10 51-17 10-6-4-10-1-14 12 10 27 7 11 20-7 6-23 11-25 17l-4 4h-38Z" fill="#eee" />
+        )}
+        {!sketch && (
+          <path
+            d="M215 98h12m-6-6v12m78 26h8m-4-4v8m-64-15h6m-3-3v6m-32 18h4m95 10h4"
+            stroke="white"
+            strokeWidth=".8"
+          />
+        )}
       </g>
-      <g stroke="#111110" strokeWidth="1">
-        <path d="M48 51V37h14m410 14V37h-14M48 235v14h14m410-14v14h-14" />
-        <path d="M74 227h45m-45 5h27m306-168h33m-21 5h21" opacity=".5" />
+      <g stroke="currentColor" strokeLinecap="square">
+        <path d={portal} strokeWidth="1.8" />
+        <path d={innerPortal} strokeWidth="1.3" />
+        <path
+          d="M180 242v-98c0-42 42-72 80-107 38 35 80 65 80 107v98M160 247h200m-211 6h222m-235 6h248"
+          strokeWidth=".9"
+        />
+        <path
+          d="m251 28 9-13 9 13-9 9-9-9Zm-85 116 6-8 6 8-6 8-6-8Zm176 0 6-8 6 8-6 8-6-8Z"
+          fill="white"
+          strokeWidth="1"
+        />
+        <path d="M108 266h62m180 0h62m-192 5h80m-70 5h60" strokeWidth=".7" opacity=".55" />
       </g>
     </svg>
   )
@@ -68,9 +104,13 @@ export default function CommissionPreview() {
   const [selected, setSelected] = useState('final')
   const stage = stages.find(({ id }) => id === selected)
   const captionId = useId()
+  const artworkLabel =
+    selected === 'sketch'
+      ? 'Sketsa gerbang runcing dengan garis bantu komposisi.'
+      : 'Ilustrasi gerbang runcing yang menghadap gunung dan bulan sabit.'
 
   return (
-    <figure className="studio-sheet" aria-label="Contoh proses komisi ilustrasi karakter" aria-describedby={captionId}>
+    <figure className="studio-sheet" aria-label="Contoh proses komisi ilustrasi latar" aria-describedby={captionId}>
       <div className="studio-sheet-bar">
         <span className="mono">
           <span className="studio-mark" aria-hidden="true">
@@ -78,19 +118,21 @@ export default function CommissionPreview() {
           </span>{' '}
           Contoh komisi
         </span>
-        <span className="mono">Ilustrasi karakter</span>
+        <span className="mono">Ilustrasi latar</span>
       </div>
-      <div className="studio-sheet-art" data-stage={selected}>
+      <div className="studio-sheet-art">
         {selected === 'brief' ? (
           <div className="studio-brief">
             <p className="mono">Brief dari klien</p>
-            <p className="text-xl font-bold sm:text-2xl">Kucing penjaga galeri</p>
+            <p className="studio-brief-title">Gerbang di bawah bulan sabit</p>
             <p className="text-sm text-body sm:text-base">
-              Kucing hitam bersyal dengan suasana malam. Buat garisnya tegas supaya cocok untuk avatar.
+              Gerbang batu yang membuka pandangan ke lembah pegunungan. Buat suasananya tenang, dengan cahaya bulan.
             </p>
           </div>
         ) : (
-          <CharacterStudy sketch={selected === 'sketch'} />
+          <div role="img" aria-label={artworkLabel} className="w-full">
+            <MoonGate sketch={selected === 'sketch'} />
+          </div>
         )}
       </div>
       <figcaption className="studio-sheet-caption">

@@ -61,7 +61,12 @@ export default function Hero() {
         <div className="hero-copy">
           <p className="hero-kicker mono">Komisi seni digital Indonesia</p>
           <h1 id="judul-beranda" className="hero-title">
-            <HeadlineWords text="Dari idemu, lahir karya." accent="karya." />
+            <span className="hero-title-line">
+              <HeadlineWords text="Dari idemu," />
+            </span>{' '}
+            <span className="hero-title-line">
+              <HeadlineWords text="lahir karya." delay={84} />
+            </span>
           </h1>
           <p className="hero-intro">
             Temukan artist untuk mengerjakan idemu. Ceritakan brief-nya, lalu bayar di DeArtra. Dana diteruskan setelah
@@ -72,7 +77,7 @@ export default function Hero() {
               Cari berdasarkan jasa atau nama artist
             </label>
             <div className="search-row">
-              <Input prefix="/jasa" id="hero-search" name="q" type="search" placeholder="Misal: ilustrasi karakter…" />
+              <Input prefix="/jasa" id="hero-search" name="q" type="search" placeholder="Misal: ilustrasi latar…" />
               <Button type="submit">Cari jasa</Button>
             </div>
           </form>

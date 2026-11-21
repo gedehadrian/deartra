@@ -74,7 +74,7 @@ export function Field({ label, hint, error, children, htmlFor }) {
       </label>
       {cloneElement(children, { 'aria-describedby': messageId, 'aria-invalid': error ? true : undefined })}
       {(error || hint) && (
-        <p id={messageId} className={`text-sm ${error ? 'text-brand' : 'text-muted'}`}>
+        <p id={messageId} className={`text-sm ${error ? 'font-semibold text-ink' : 'text-muted'}`}>
           {error || hint}
         </p>
       )}
