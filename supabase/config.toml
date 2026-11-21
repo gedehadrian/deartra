@@ -1,0 +1,9 @@
+# Konfigurasi Supabase CLI. Project live: lqcogbbpthjlhmmvhpce
+# Hubungkan sekali: supabase link --project-ref lqcogbbpthjlhmmvhpce
+project_id = "deartra"
+
+[functions.api]
+verify_jwt = false
+
+[functions.doku-notification]
+verify_jwt = false

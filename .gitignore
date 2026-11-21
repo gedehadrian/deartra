@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+.vercel/
+supabase/.branches/
+supabase/.temp/
+
+# Folder skill AI agent (isinya link ke folder global di laptop).
+# Yang di-commit cukup skills-lock.json; pasang ulang dengan: npx skills add <sumber>
+/.*/
+/skills/
+/agent/
+/data/

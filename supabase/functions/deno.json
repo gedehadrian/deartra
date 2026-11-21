@@ -1,0 +1,7 @@
+{
+  "nodeModulesDir": "none",
+  "tasks": {
+    "check": "deno check api/index.ts doku-notification/index.ts",
+    "test": "deno test --allow-env _shared/"
+  }
+}

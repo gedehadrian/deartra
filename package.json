@@ -1,0 +1,13 @@
+{
+  "name": "deartra",
+  "private": true,
+  "description": "DeArtra — marketplace komisi karya seni dengan pembayaran DOKU (dana ditahan sampai klien setuju).",
+  "scripts": {
+    "setup": "npm --prefix web install",
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "lint": "npm --prefix web run lint",
+    "db:push": "supabase db push",
+    "functions:deploy": "supabase functions deploy api --no-verify-jwt && supabase functions deploy doku-notification --no-verify-jwt"
+  }
+}

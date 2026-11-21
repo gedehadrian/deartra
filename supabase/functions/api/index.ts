@@ -1,0 +1,300 @@
+// API utama DeArtra. Semua aksi yang menyentuh uang atau status order lewat sini.
+// Body: { "action": "...", ...data }
+import {
+  admin, applyDokuResult, corsHeaders, HttpError, json, logOrderEvent, logPaymentEvent,
+  markPaid, markUnpaid, PLATFORM_FEE_PERCENT, requireUser,
+} from '../_shared/core.ts'
+import { checkStatus, config, createCheckout, parseDokuDate, releaseSettlement } from '../_shared/doku.ts'
+
+type Ctx = Awaited<ReturnType<typeof requireUser>>
+
+const randomCode = (len: number) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(len))
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('')
+}
+
+function orderCode() {
+  const d = new Date(Date.now() + 7 * 3600000).toISOString().slice(2, 10).replace(/-/g, '')
+  return `DA${d}${randomCode(4)}`
+}
+
+async function loadOrder(orderId: string) {
+  if (!orderId) throw new HttpError(400, 'order_id wajib diisi.')
+  const { data } = await admin.from('orders').select('*').eq('id', orderId).maybeSingle()
+  if (!data) throw new HttpError(404, 'Order tidak ditemukan.')
+  return data
+}
+
+function assertParty(order: any, ctx: Ctx, who: 'client' | 'artist' | 'any') {
+  const isAdmin = ctx.profile.role === 'admin'
+  const ok =
+    isAdmin ||
+    (who !== 'artist' && order.client_id === ctx.user.id) ||
+    (who !== 'client' && order.artist_id === ctx.user.id)
+  if (!ok) throw new HttpError(403, 'Kamu tidak punya akses ke order ini.')
+}
+
+// ---------- Pembayaran ----------
+async function createPayment(ctx: Ctx, body: any) {
+  let order: any
+  if (body.order_id) {
+    order = await loadOrder(body.order_id)
+    if (order.client_id !== ctx.user.id) throw new HttpError(403, 'Bukan order kamu.')
+    if (order.status !== 'awaiting_payment') throw new HttpError(409, 'Order ini tidak menunggu pembayaran.')
+  } else {
+    const brief = String(body.brief ?? '').trim()
+    if (brief.length < 10) throw new HttpError(400, 'Brief minimal 10 karakter.')
+    const { data: service } = await admin
+      .from('services').select('*').eq('id', body.service_id).eq('is_active', true).maybeSingle()
+    if (!service) throw new HttpError(404, 'Jasa tidak ditemukan atau sudah tidak aktif.')
+    if (service.artist_id === ctx.user.id) throw new HttpError(400, 'Kamu tidak bisa memesan jasamu sendiri.')
+
+    const fee = Math.round((service.price * PLATFORM_FEE_PERCENT) / 100)
+    const { data: created, error } = await admin.from('orders').insert({
+      code: orderCode(),
+      client_id: ctx.user.id,
+      artist_id: service.artist_id,
+      service_id: service.id,
+      service_title: service.title,
+      brief,
+      amount: service.price,
+      platform_fee: fee,
+      artist_amount: service.price - fee,
+      revisions_allowed: service.revisions,
+      delivery_days: service.delivery_days,
+    }).select('*').single()
+    if (error) throw new HttpError(500, error.message)
+    order = created
+    await logOrderEvent(order.id, ctx.user.id, 'created', 'Order dibuat')
+  }
+
+  // Tutup percobaan bayar lama yang masih pending.
+  await admin.from('payments').update({ status: 'expired' }).eq('order_id', order.id).eq('status', 'pending')
+  const { count } = await admin.from('payments').select('id', { count: 'exact', head: true }).eq('order_id', order.id)
+  const invoice = `${order.code}-${(count ?? 0) + 1}`
+  const callbackUrl = `${config.appUrl}/pesanan/${order.id}`
+
+  let checkoutUrl: string
+  let requestId: string | null = null
+  let expiresAt = new Date(Date.now() + config.paymentDueMinutes * 60000)
+
+  if (config.mode === 'mock') {
+    checkoutUrl = `${config.appUrl}/bayar-simulasi/${invoice}`
+  } else {
+    const res = await createCheckout({
+      invoiceNumber: invoice,
+      amount: order.amount,
+      itemName: order.service_title,
+      callbackUrl,
+      customer: { id: ctx.user.id, name: ctx.profile.display_name, email: ctx.user.email },
+    })
+    await logPaymentEvent({ invoice_number: invoice, source: 'checkout', body: res.data })
+    const url = res.data?.response?.payment?.url
+    if (!res.ok || !url) {
+      const msg = res.data?.error_messages?.join(', ') ?? res.data?.message ?? `HTTP ${res.status}`
+      throw new HttpError(502, `DOKU menolak pembuatan pembayaran: ${msg}`)
+    }
+    checkoutUrl = url
+    requestId = res.requestId
+    expiresAt = parseDokuDate(res.data?.response?.payment?.expired_date) ?? expiresAt
+  }
+
+  const { error } = await admin.from('payments').insert({
+    order_id: order.id,
+    invoice_number: invoice,
+    mode: config.mode,
+    amount: order.amount,
+    checkout_url: checkoutUrl,
+    request_id: requestId,
+    expires_at: expiresAt.toISOString(),
+  })
+  if (error) throw new HttpError(500, error.message)
+  return { order_id: order.id, invoice_number: invoice, checkout_url: checkoutUrl, mode: config.mode }
+}
+
+async function checkPayment(ctx: Ctx, body: any) {
+  const order = await loadOrder(body.order_id)
+  assertParty(order, ctx, 'any')
+  const { data: payment } = await admin
+    .from('payments').select('*').eq('order_id', order.id)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (!payment) return { status: 'none' }
+
+  if (payment.status === 'pending') {
+    if (payment.mode === 'mock' || config.mode === 'mock') {
+      if (payment.expires_at && new Date(payment.expires_at) < new Date()) {
+        await markUnpaid(payment.id, 'expired')
+        return { status: 'expired' }
+      }
+      return { status: 'pending' }
+    }
+    const res = await checkStatus(payment.invoice_number)
+    await logPaymentEvent({ invoice_number: payment.invoice_number, source: 'check_status', body: res.data })
+    if (res.ok) return { status: await applyDokuResult(payment, res.data) }
+    return { status: 'pending' }
+  }
+  return { status: payment.status }
+}
+
+async function mockPay(ctx: Ctx, body: any) {
+  if (config.mode !== 'mock') throw new HttpError(403, 'Simulasi hanya tersedia di mode mock.')
+  const { data: payment } = await admin
+    .from('payments').select('*, orders(client_id)').eq('invoice_number', body.invoice_number).maybeSingle()
+  if (!payment || payment.mode !== 'mock') throw new HttpError(404, 'Tagihan simulasi tidak ditemukan.')
+  if ((payment as any).orders?.client_id !== ctx.user.id) throw new HttpError(403, 'Bukan tagihan kamu.')
+  await logPaymentEvent({ invoice_number: payment.invoice_number, source: 'mock', body })
+  if (body.outcome === 'failed') {
+    await markUnpaid(payment.id, 'failed')
+    return { status: 'failed', order_id: payment.order_id }
+  }
+  await markPaid(payment.id, { originalRequestId: `MOCK-${crypto.randomUUID()}`, channel: 'SIMULASI' })
+  return { status: 'paid', order_id: payment.order_id }
+}
+
+// ---------- Alur pengerjaan ----------
+async function deliver(ctx: Ctx, body: any) {
+  const order = await loadOrder(body.order_id)
+  assertParty(order, ctx, 'artist')
+  if (!['in_progress', 'revision_requested'].includes(order.status)) {
+    throw new HttpError(409, 'Order ini belum/tidak bisa dikirimi karya.')
+  }
+  const path = String(body.file_path ?? '')
+  const fileName = path.slice(order.id.length + 1)
+  if (!path.startsWith(`${order.id}/`) || !fileName || fileName.includes('/')) {
+    throw new HttpError(400, 'Lokasi file tidak valid.')
+  }
+  const { data: files } = await admin.storage.from('deliverables').list(order.id, { search: fileName })
+  if (!files?.some((f) => f.name === fileName)) throw new HttpError(400, 'File karya belum terunggah.')
+  await admin.from('deliverables').insert({
+    order_id: order.id, artist_id: order.artist_id, file_path: path, note: body.note ?? null,
+  })
+  await admin.from('orders').update({ status: 'delivered', delivered_at: new Date().toISOString() })
+    .eq('id', order.id).in('status', ['in_progress', 'revision_requested'])
+  await logOrderEvent(order.id, ctx.user.id, 'delivered', body.note || 'Karya dikirim')
+  return { status: 'delivered' }
+}
+
+async function requestRevision(ctx: Ctx, body: any) {
+  const order = await loadOrder(body.order_id)
+  assertParty(order, ctx, 'client')
+  if (order.status !== 'delivered') throw new HttpError(409, 'Revisi hanya bisa diminta setelah karya dikirim.')
+  if (order.revisions_used >= order.revisions_allowed) throw new HttpError(409, 'Jatah revisi sudah habis.')
+  const note = String(body.note ?? '').trim()
+  if (note.length < 5) throw new HttpError(400, 'Jelaskan revisi yang diminta.')
+  await admin.from('orders')
+    .update({ status: 'revision_requested', revisions_used: order.revisions_used + 1 })
+    .eq('id', order.id).eq('status', 'delivered')
+  await logOrderEvent(order.id, ctx.user.id, 'revision_requested', note)
+  return { status: 'revision_requested' }
+}
+
+async function approve(ctx: Ctx, body: any) {
+  const order = await loadOrder(body.order_id)
+  assertParty(order, ctx, 'client')
+  if (order.status !== 'delivered') throw new HttpError(409, 'Order belum dalam tahap persetujuan.')
+
+  const { data: payment } = await admin
+    .from('payments').select('*').eq('order_id', order.id).eq('status', 'paid_held').maybeSingle()
+  if (!payment) throw new HttpError(409, 'Pembayaran untuk order ini tidak ditemukan.')
+
+  const update: Record<string, unknown> = { status: 'released', released_at: new Date().toISOString() }
+  if (payment.mode !== 'mock' && config.holdSettlement) {
+    if (!payment.original_request_id) throw new HttpError(500, 'original_request_id kosong, cek notifikasi DOKU.')
+    const res = await releaseSettlement({
+      invoiceNumber: payment.invoice_number,
+      amount: payment.amount,
+      originalRequestId: payment.original_request_id,
+    })
+    await logPaymentEvent({ invoice_number: payment.invoice_number, source: 'release', body: res.data })
+    if (!res.ok) throw new HttpError(502, 'DOKU gagal melepas dana, coba lagi nanti.')
+    update.settlement_date = res.data?.transaction?.settlement_date ?? null
+    update.settlement_amount = res.data?.transaction?.settlement_amount ?? null
+  }
+
+  await admin.from('payments').update(update).eq('id', payment.id).eq('status', 'paid_held')
+  await admin.from('orders').update({ status: 'completed', completed_at: new Date().toISOString() })
+    .eq('id', order.id).eq('status', 'delivered')
+  await admin.from('ledger_entries').update({ status: 'available' })
+    .eq('order_id', order.id).eq('type', 'order_earning').eq('status', 'pending')
+  await logOrderEvent(order.id, ctx.user.id, 'completed', 'Karya disetujui, dana diteruskan ke artist')
+  return { status: 'completed' }
+}
+
+async function cancel(ctx: Ctx, body: any) {
+  const order = await loadOrder(body.order_id)
+  assertParty(order, ctx, 'client')
+  if (order.status !== 'awaiting_payment') throw new HttpError(409, 'Order yang sudah dibayar tidak bisa dibatalkan di sini.')
+  await admin.from('payments').update({ status: 'expired' }).eq('order_id', order.id).eq('status', 'pending')
+  await admin.from('orders').update({ status: 'cancelled' }).eq('id', order.id).eq('status', 'awaiting_payment')
+  await logOrderEvent(order.id, ctx.user.id, 'cancelled', 'Order dibatalkan sebelum dibayar')
+  return { status: 'cancelled' }
+}
+
+// ---------- Saldo & penarikan ----------
+async function requestWithdrawal(ctx: Ctx, body: any) {
+  if (ctx.profile.role !== 'artist') throw new HttpError(403, 'Hanya artist yang bisa menarik saldo.')
+  const amount = Math.floor(Number(body.amount))
+  const bank = String(body.bank_name ?? '').trim()
+  const number = String(body.account_number ?? '').replace(/\s/g, '')
+  const name = String(body.account_name ?? '').trim()
+  if (!Number.isFinite(amount) || amount < 10000) throw new HttpError(400, 'Minimal penarikan Rp10.000.')
+  if (!bank || !/^\d{5,20}$/.test(number) || name.length < 3) throw new HttpError(400, 'Data rekening belum lengkap.')
+
+  const { data: rows } = await admin
+    .from('ledger_entries').select('amount').eq('artist_id', ctx.user.id).in('status', ['available', 'paid_out'])
+  const available = (rows ?? []).reduce((s, r) => s + r.amount, 0)
+  if (amount > available) throw new HttpError(409, 'Saldo yang bisa ditarik tidak cukup.')
+
+  const { data: w, error } = await admin.from('withdrawals').insert({
+    artist_id: ctx.user.id, amount, bank_name: bank, account_number: number, account_name: name,
+  }).select('id').single()
+  if (error) throw new HttpError(500, error.message)
+  await admin.from('ledger_entries').insert({
+    artist_id: ctx.user.id, withdrawal_id: w.id, type: 'withdrawal', amount: -amount, status: 'available',
+  })
+  return { status: 'requested', id: w.id }
+}
+
+async function processWithdrawal(ctx: Ctx, body: any) {
+  if (ctx.profile.role !== 'admin') throw new HttpError(403, 'Khusus admin.')
+  const decision = body.decision === 'paid' ? 'paid' : body.decision === 'rejected' ? 'rejected' : null
+  if (!decision) throw new HttpError(400, 'decision harus paid atau rejected.')
+  const { data: w } = await admin.from('withdrawals')
+    .update({ status: decision, admin_note: body.note ?? null, processed_at: new Date().toISOString() })
+    .eq('id', body.withdrawal_id).eq('status', 'requested').select('id').maybeSingle()
+  if (!w) throw new HttpError(409, 'Penarikan sudah diproses atau tidak ditemukan.')
+  await admin.from('ledger_entries')
+    .update({ status: decision === 'paid' ? 'paid_out' : 'reversed' })
+    .eq('withdrawal_id', w.id)
+  return { status: decision }
+}
+
+const actions: Record<string, (ctx: Ctx, body: any) => Promise<unknown>> = {
+  create_payment: createPayment,
+  check_payment: checkPayment,
+  mock_pay: mockPay,
+  deliver,
+  request_revision: requestRevision,
+  approve,
+  cancel,
+  request_withdrawal: requestWithdrawal,
+  process_withdrawal: processWithdrawal,
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+  try {
+    const body = await req.json().catch(() => ({}))
+    if (body.action === 'config') return json({ mode: config.mode, fee_percent: PLATFORM_FEE_PERCENT })
+    const handler = actions[body.action]
+    if (!handler) throw new HttpError(400, 'Aksi tidak dikenal.')
+    const ctx = await requireUser(req)
+    return json(await handler(ctx, body))
+  } catch (err) {
+    const status = err instanceof HttpError ? err.status : 500
+    if (status === 500) console.error(err)
+    return json({ error: err instanceof Error ? err.message : 'Terjadi kesalahan' }, status)
+  }
+})
