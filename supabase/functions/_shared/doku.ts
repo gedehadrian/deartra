@@ -1,4 +1,4 @@
-// Klien DOKU (non-SNAP) untuk Checkout, Check Status, dan Release settlement.
+// Klien DOKU (non-SNAP) untuk Checkout, Virtual Account langsung, Check Status, dan Release settlement.
 // Mode diatur lewat secret PAYMENT_MODE: "mock" | "sandbox" | "production".
 // Pindah ke transaksi asli = ganti PAYMENT_MODE, DOKU_CLIENT_ID, DOKU_SECRET_KEY. Kode tidak berubah.
 
@@ -6,13 +6,21 @@ export type PaymentMode = 'mock' | 'sandbox' | 'production'
 
 const env = (key: string, fallback = '') => Deno.env.get(key) ?? fallback
 
+// Opsional: isi DOKU_VA_CHANNEL (mis. "bri") untuk memakai API Virtual Account langsung
+// alih-alih DOKU Checkout. Kosong = Checkout seperti biasa.
+const vaChannel = /^[a-z]+$/.test(env('DOKU_VA_CHANNEL').trim().toLowerCase())
+  ? env('DOKU_VA_CHANNEL').trim().toLowerCase()
+  : ''
+
 export const config = {
   mode: (['mock', 'sandbox', 'production'].includes(env('PAYMENT_MODE'))
     ? env('PAYMENT_MODE')
     : 'mock') as PaymentMode,
   clientId: env('DOKU_CLIENT_ID'),
   secretKey: env('DOKU_SECRET_KEY'),
-  holdSettlement: env('DOKU_HOLD_SETTLEMENT', 'true') !== 'false',
+  vaChannel,
+  // Hold settlement adalah fitur Checkout; jalur VA langsung tidak memakainya.
+  holdSettlement: env('DOKU_HOLD_SETTLEMENT', 'true') !== 'false' && !vaChannel,
   appUrl: env('APP_URL', 'http://localhost:5173').replace(/\/$/, ''),
   notificationUrl: env(
     'DOKU_NOTIFICATION_URL',
@@ -140,6 +148,30 @@ export function createCheckout(input: {
       ...(input.customer.email ? { email: input.customer.email } : {}),
     },
     additional_info,
+  })
+}
+
+// DOKU Direct API: buat nomor VA (DOKU Generated). Balasan membawa
+// virtual_account_info.how_to_pay_page, halaman DOKU yang menampilkan nomor VA.
+export function createVirtualAccount(input: {
+  invoiceNumber: string
+  amount: number
+  itemName: string
+  customer: { name: string; email?: string }
+}) {
+  return dokuRequest('POST', `/${config.vaChannel}-virtual-account/v2/payment-code`, {
+    order: { invoice_number: input.invoiceNumber, amount: input.amount },
+    virtual_account_info: {
+      billing_type: 'FIX_BILL',
+      expired_time: config.paymentDueMinutes,
+      reusable_status: false,
+      info1: 'DeArtra',
+      info2: input.itemName.slice(0, 20),
+    },
+    customer: {
+      name: input.customer.name.slice(0, 20),
+      ...(input.customer.email ? { email: input.customer.email.slice(0, 128) } : {}),
+    },
   })
 }
 

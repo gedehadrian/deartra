@@ -4,7 +4,9 @@ import {
   admin, applyDokuResult, corsHeaders, HttpError, json, logOrderEvent, logPaymentEvent,
   markPaid, markUnpaid, PLATFORM_FEE_PERCENT, requireUser,
 } from '../_shared/core.ts'
-import { checkStatus, config, createCheckout, parseDokuDate, releaseSettlement } from '../_shared/doku.ts'
+import {
+  checkStatus, config, createCheckout, createVirtualAccount, parseDokuDate, releaseSettlement,
+} from '../_shared/doku.ts'
 
 type Ctx = Awaited<ReturnType<typeof requireUser>>
 
@@ -81,6 +83,25 @@ async function createPayment(ctx: Ctx, body: any) {
 
   if (config.mode === 'mock') {
     checkoutUrl = `${config.appUrl}/bayar-simulasi/${invoice}`
+  } else if (config.vaChannel) {
+    const res = await createVirtualAccount({
+      invoiceNumber: invoice,
+      amount: order.amount,
+      itemName: order.service_title,
+      customer: { name: ctx.profile.display_name, email: ctx.user.email },
+    })
+    await logPaymentEvent({ invoice_number: invoice, source: 'virtual_account', body: res.data })
+    const va = res.data?.virtual_account_info
+    const url = va?.how_to_pay_page
+    if (!res.ok || !url) {
+      const msg = res.data?.error?.message ?? res.data?.error_messages?.join(', ') ??
+        res.data?.message ?? `HTTP ${res.status}`
+      throw new HttpError(502, `DOKU menolak pembuatan VA ${config.vaChannel.toUpperCase()}: ${msg}`)
+    }
+    checkoutUrl = url
+    requestId = res.requestId
+    const utc = va?.expired_date_utc ? new Date(va.expired_date_utc) : null
+    expiresAt = (utc && !Number.isNaN(utc.getTime()) ? utc : parseDokuDate(va?.expired_date)) ?? expiresAt
   } else {
     const res = await createCheckout({
       invoiceNumber: invoice,
