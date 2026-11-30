@@ -15,7 +15,10 @@ function ServiceCard({ service }) {
       <Link to={`/jasa/${service.id}`} className="flex h-full flex-col">
         <ServiceMedia service={service} />
         <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-          <p className="mono text-muted">{service.artist?.display_name}</p>
+          <p className="mono text-muted">
+            {service.artist?.display_name}
+            {service.artist?.identity_verified_at && <span title="Identitas terverifikasi"> · ✓ terverifikasi</span>}
+          </p>
           <h2 className="text-xl leading-tight font-bold">{service.title}</h2>
           <p className="mt-1 text-sm text-body">
             {service.delivery_days} hari · {service.revisions}× revisi

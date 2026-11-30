@@ -18,7 +18,7 @@ export async function listAllWithdrawals(limit = 100) {
   return unwrap(
     await db()
       .from('withdrawals')
-      .select('*, artist:profiles(display_name)')
+      .select('*, artist:profiles(display_name, identity_verified_at, artist_verifications(verified_name, status))')
       .order('created_at', { ascending: false })
       .limit(limit),
   )

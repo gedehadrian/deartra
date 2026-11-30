@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getService } from '../api/services.js'
+import { getAppConfig } from '../api/payments.js'
 import { goToCheckout, placeOrder } from '../api/orders.js'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useAction, useAsync } from '../hooks/useAsync.js'
@@ -14,6 +15,7 @@ export default function ServiceDetail() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const { data: service, error: loadError } = useAsync(() => getService(id), [id])
+  const { data: config } = useAsync(() => getAppConfig().catch(() => null), [])
   const [brief, setBrief] = useState('')
   const [agree, setAgree] = useState(false)
   const [act, busy, error] = useAction()
@@ -22,6 +24,7 @@ export default function ServiceDetail() {
   if (loadError || !service) return <Alert>{loadError?.message ?? 'Jasa tidak ditemukan.'}</Alert>
 
   const isOwn = user?.id === service.artist_id
+  const verified = Boolean(service.artist?.identity_verified_at)
   const price = formatRupiah(service.price)
   const order = (event) => {
     event.preventDefault()
@@ -39,7 +42,7 @@ export default function ServiceDetail() {
       </Link>
       <PageHeader
         title={service.title}
-        subtitle={`oleh ${service.artist?.display_name ?? 'artist DeArtra'}`}
+        subtitle={`oleh ${service.artist?.display_name ?? 'artist DeArtra'}${verified ? ' · identitas terverifikasi' : ''}`}
         section={service.category}
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -76,6 +79,10 @@ export default function ServiceDetail() {
             <Alert tone="amber">Ini jasa milikmu.</Alert>
           ) : !service.is_active ? (
             <Alert tone="amber">Jasa ini sedang tidak menerima pesanan.</Alert>
+          ) : config?.kyc_required && !verified ? (
+            <Alert tone="amber">
+              Artist ini belum menyelesaikan verifikasi identitas, jadi jasanya belum bisa dipesan.
+            </Alert>
           ) : (
             <form onSubmit={order} autoComplete="off" className="flex flex-col gap-4">
               {error && <Alert>{error}</Alert>}

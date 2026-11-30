@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getMyVerification, refreshVerification, startVerification } from '../api/kyc.js'
+import { getAppConfig } from '../api/payments.js'
 import { listMyServices, saveService } from '../api/services.js'
 import { getBalance, listWithdrawals, requestWithdrawal } from '../api/wallet.js'
 import { updateProfile } from '../api/auth.js'
@@ -10,6 +12,7 @@ import {
   MIN_SERVICE_PRICE,
   MIN_WITHDRAWAL,
   PLATFORM_FEE_PERCENT,
+  KYC_STATUS,
   WITHDRAWAL_STATUS,
 } from '../lib/constants.js'
 import { formatDate, formatRupiah } from '../lib/format.js'
@@ -65,6 +68,8 @@ export default function Studio() {
         subtitle="Kelola jasa, pantau saldo, dan tarik penghasilanmu."
         action={!editing && <Button onClick={() => setEditing(emptyService)}>+ Jasa baru</Button>}
       />
+
+      {profile?.role === 'artist' && <KycCard artistId={user.id} />}
 
       <div className="mb-8 grid gap-4 sm:grid-cols-3">
         <Stat label="Saldo ditahan" value={balance.pending} hint="Order dibayar, menunggu persetujuan klien" />
@@ -273,6 +278,85 @@ function ServiceForm({ initial, artistId, onDone, onCancel }) {
           </Button>
         </div>
       </form>
+    </Card>
+  )
+}
+
+function KycCard({ artistId }) {
+  const [params, setParams] = useSearchParams()
+  const { data: verification, reload } = useAsync(() => getMyVerification(artistId), [artistId])
+  const { data: config } = useAsync(() => getAppConfig().catch(() => null), [])
+  const [act, busy, error] = useAction()
+  const returned = params.get('kyc') === 'selesai'
+
+  // Kembali dari halaman Didit: tanyakan hasil terbaru (webhook bisa datang beberapa detik kemudian).
+  useEffect(() => {
+    if (!returned) return
+    refreshVerification()
+      .catch(() => {})
+      .finally(() => {
+        reload()
+        setParams({}, { replace: true })
+      })
+  }, [returned, reload, setParams])
+
+  const status = verification?.status ?? 'not_started'
+  const required = config?.kyc_required
+  if (status === 'approved') {
+    return (
+      <Card className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-bold">Identitas terverifikasi</h2>
+          <p className="text-sm text-body">
+            Atas nama {verification.verified_name ?? 'sesuai dokumen'}. Tarik dana hanya ke rekening atas nama ini.
+          </p>
+        </div>
+        <StatusBadge map={KYC_STATUS} value={status} />
+      </Card>
+    )
+  }
+
+  return (
+    <Card className="mb-6 grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold">Verifikasi identitas</h2>
+        <StatusBadge map={KYC_STATUS} value={status} />
+      </div>
+      <p className="text-sm text-body">
+        {required
+          ? 'Wajib sebelum jasamu bisa dipesan dan sebelum menarik dana.'
+          : 'Segera diwajibkan sebelum jasamu bisa dipesan dan sebelum menarik dana.'}{' '}
+        Siapkan e-KTP dan kamera. Foto KTP dan selfie diproses oleh Didit; DeArtra hanya menyimpan status dan nama
+        sesuai KTP.
+      </p>
+      {status === 'in_review' && (
+        <Alert tone="amber">Hasilmu sedang ditinjau. Biasanya selesai dalam 1 × 24 jam.</Alert>
+      )}
+      {status === 'declined' && (
+        <Alert>Verifikasi ditolak. Coba lagi dengan foto KTP yang jelas dan wajah tidak tertutup.</Alert>
+      )}
+      {error && <Alert>{error}</Alert>}
+      {status !== 'in_review' && (
+        <div className="flex flex-wrap gap-3">
+          <Button loading={busy === 'start'} onClick={() => act('start', startVerification)}>
+            {status === 'not_started' ? 'Mulai verifikasi' : 'Verifikasi ulang'}
+          </Button>
+          {status === 'in_progress' && (
+            <Button
+              variant="outline"
+              loading={busy === 'refresh'}
+              onClick={() =>
+                act('refresh', async () => {
+                  await refreshVerification()
+                  await reload()
+                })
+              }
+            >
+              Cek hasil
+            </Button>
+          )}
+        </div>
+      )}
     </Card>
   )
 }

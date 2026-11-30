@@ -1,7 +1,7 @@
 // Jasa (listing) milik artist. Insert/update langsung ke tabel, dilindungi RLS.
 import { db, unwrap } from './client.js'
 
-const PUBLIC_FIELDS = '*, artist:profiles(id, display_name, bio)'
+const PUBLIC_FIELDS = '*, artist:profiles(id, display_name, bio, identity_verified_at)'
 
 export async function listActiveServices() {
   return unwrap(

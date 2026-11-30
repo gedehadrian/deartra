@@ -68,3 +68,12 @@ export const COMPLAINT_STATUS = {
   diproses: { label: 'Diproses', tone: 'blue' },
   selesai: { label: 'Selesai', tone: 'green' },
 }
+
+export const KYC_STATUS = {
+  not_started: { label: 'Belum verifikasi', tone: 'gray' },
+  in_progress: { label: 'Sedang berjalan', tone: 'blue' },
+  in_review: { label: 'Ditinjau', tone: 'amber' },
+  approved: { label: 'Terverifikasi', tone: 'green' },
+  declined: { label: 'Ditolak', tone: 'red' },
+  expired: { label: 'Kedaluwarsa', tone: 'gray' },
+}

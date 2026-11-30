@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listAllOrders, listAllWithdrawals, listPaymentEvents, processWithdrawal } from '../api/admin.js'
 import { listAllComplaints, updateComplaint } from '../api/support.js'
+import { normalizeName } from '../api/kyc.js'
 import { useAction, useAsync } from '../hooks/useAsync.js'
 import {
   COMPLAINT_CATEGORY,
@@ -113,6 +114,21 @@ function WithdrawalForm({ decision, busy, onCancel, onConfirm }) {
   )
 }
 
+// Cocokkan nama pemilik rekening dengan nama sesuai KTP hasil verifikasi identitas.
+function IdentityCheck({ artist, accountName }) {
+  const v = Array.isArray(artist?.artist_verifications) ? artist.artist_verifications[0] : artist?.artist_verifications
+  if (!artist?.identity_verified_at || !v?.verified_name) {
+    return <p className="text-sm text-muted">Identitas: belum terverifikasi</p>
+  }
+  const match = normalizeName(v.verified_name) === normalizeName(accountName)
+  return (
+    <p className={`text-sm ${match ? 'text-body' : 'font-semibold'}`}>
+      Nama KTP: {v.verified_name} ·{' '}
+      {match ? 'cocok dengan rekening' : 'TIDAK cocok dengan rekening, periksa sebelum transfer'}
+    </p>
+  )
+}
+
 function Withdrawals({ items, reload }) {
   const [selection, setSelection] = useState(null)
   const [act, busy, error, setError] = useAction()
@@ -142,6 +158,7 @@ function Withdrawals({ items, reload }) {
               <p className="text-sm text-body">
                 {item.bank_name} {item.account_number} a.n. {item.account_name}
               </p>
+              <IdentityCheck artist={item.artist} accountName={item.account_name} />
               <time className="mono text-muted" dateTime={item.created_at}>
                 {formatDate(item.created_at)}
               </time>
