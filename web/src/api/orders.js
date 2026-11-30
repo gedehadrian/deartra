@@ -1,6 +1,7 @@
 // Order & alur pengerjaan. Semua perubahan status lewat Edge Function (invoke),
 // browser hanya membaca tabel (dibatasi RLS).
 import { db, unwrap, invoke, ApiError } from './client.js'
+import { makeWatermarkedPreview, PREVIEWABLE } from '../lib/watermark.js'
 
 const PARTIES =
   'client:profiles!orders_client_id_fkey(id, display_name), artist:profiles!orders_artist_id_fkey(id, display_name)'
@@ -44,14 +45,48 @@ export const cancelOrder = (orderId) => invoke('cancel', { order_id: orderId })
 export const requestRevision = (orderId, note) => invoke('request_revision', { order_id: orderId, note })
 export const approveOrder = (orderId) => invoke('approve', { order_id: orderId })
 
-/** Artist: unggah file ke Storage lalu tandai order "delivered". */
-export async function deliverWork(orderId, file, note = '') {
+const ALLOWED_TYPES = [
+  ...PREVIEWABLE,
+  'application/pdf',
+  'application/zip',
+  'application/x-zip-compressed',
+  'image/vnd.adobe.photoshop',
+]
+const ALLOWED_EXT = /\.(png|jpe?g|webp|gif|pdf|zip|psd)$/i
+
+async function upload(path, body, contentType) {
+  const { error } = await db().storage.from('deliverables').upload(path, body, { upsert: false, contentType })
+  if (error) {
+    if (/mime|type/i.test(error.message))
+      throw new ApiError('Tipe file tidak didukung. Pakai PNG, JPG, WEBP, GIF, PDF, ZIP, atau PSD.')
+    throw new ApiError(error.message)
+  }
+}
+
+/**
+ * Artist: unggah file asli + pratinjau ber-watermark, lalu tandai order "delivered".
+ * Pratinjau dibuat otomatis dari file gambar; untuk PDF/ZIP/PSD artist bisa melampirkan gambar pratinjau.
+ */
+export async function deliverWork(order, file, note = '', previewImage = null) {
   if (!file) throw new ApiError('Pilih file karya dulu.')
+  if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXT.test(file.name)) {
+    throw new ApiError('Tipe file tidak didukung. Pakai PNG, JPG, WEBP, GIF, PDF, ZIP, atau PSD.')
+  }
+  const stamp = Date.now()
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-  const path = `${orderId}/${Date.now()}-${safeName}`
-  const { error } = await db().storage.from('deliverables').upload(path, file, { upsert: false })
-  if (error) throw new ApiError(error.message)
-  return invoke('deliver', { order_id: orderId, file_path: path, note })
+  const path = `${order.id}/${stamp}-${safeName}`
+  const source = PREVIEWABLE.includes(file.type) ? file : previewImage
+  if (source && !PREVIEWABLE.includes(source.type))
+    throw new ApiError('Pratinjau harus berupa gambar PNG, JPG, WEBP, atau GIF.')
+
+  let previewPath = null
+  if (source) {
+    const blob = await makeWatermarkedPreview(source, order.code)
+    previewPath = `${order.id}/pratinjau/${stamp}.jpg`
+    await upload(previewPath, blob, 'image/jpeg')
+  }
+  await upload(path, file, file.type || 'application/octet-stream')
+  return invoke('deliver', { order_id: order.id, file_path: path, preview_path: previewPath, note })
 }
 
 /** URL unduh sementara (10 menit) untuk file karya. */

@@ -15,12 +15,13 @@ import { useAuth } from '../hooks/useAuth.jsx'
 import { useAction, useAsync } from '../hooks/useAsync.js'
 import { ORDER_EVENT_LABEL, ORDER_STATUS, PAYMENT_STATUS, PLATFORM_FEE_PERCENT } from '../lib/constants.js'
 import { formatDate, formatRupiah } from '../lib/format.js'
+import { PREVIEWABLE } from '../lib/watermark.js'
 import { Alert, Button, Card, Field, Input, Loading, PageHeader, StatusBadge, Textarea } from '../components/ui.jsx'
 import { OrderTrack, Receipt } from '../components/print.jsx'
 
 export default function OrderDetail() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const navigate = useNavigate()
   const { data, error: loadError, reload } = useAsync(() => getOrderDetail(id), [id])
   const [act, busy, error] = useAction()
@@ -43,6 +44,8 @@ export default function OrderDetail() {
   const { order, latestPayment: payment, deliverables, events } = data
   const isClient = order.client_id === user.id
   const isArtist = order.artist_id === user.id
+  // File asli terbuka untuk klien setelah pesanan disetujui (aturan yang sama di kebijakan storage).
+  const canOriginal = isArtist || isAdmin || order.status === 'completed'
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -84,24 +87,44 @@ export default function OrderDetail() {
         </Card>
 
         <Card>
-          <h2 className="mb-3 font-display text-lg font-bold">Karya yang dikirim</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold">Karya yang dikirim</h2>
+            {deliverables.length > 0 && (isClient || isArtist) && (
+              <Link
+                to={`/bantuan?kategori=konten&pesanan=${encodeURIComponent(order.code)}`}
+                className="mono inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+              >
+                Laporkan karya
+              </Link>
+            )}
+          </div>
           {deliverables.length === 0 ? (
             <p className="text-body">Belum ada karya yang dikirim.</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {deliverables.map((d, i) => (
-                <li key={d.id} className="flex flex-col gap-1 border border-dashed bg-panel p-4">
+                <li key={d.id} className="flex flex-col gap-3 border border-dashed bg-panel p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="font-semibold">
                       {i === 0 ? 'Versi terbaru' : `Versi ${deliverables.length - i}`} · {formatDate(d.created_at)}
                     </span>
-                    <button
-                      className="mono inline-flex min-h-11 items-center underline underline-offset-4"
-                      onClick={async () => window.open(await getDeliverableUrl(d.file_path), '_blank', 'noopener')}
-                    >
-                      Unduh
-                    </button>
+                    {canOriginal && (
+                      <button
+                        className="mono inline-flex min-h-11 items-center underline underline-offset-4"
+                        onClick={async () => window.open(await getDeliverableUrl(d.file_path), '_blank', 'noopener')}
+                      >
+                        Unduh file asli
+                      </button>
+                    )}
                   </div>
+                  {d.preview_path && (i === 0 || !canOriginal) && <PreviewImage path={d.preview_path} />}
+                  {!canOriginal && (
+                    <p className="text-sm text-muted">
+                      {d.preview_path
+                        ? 'Ini pratinjau ber-watermark. File asli bisa diunduh setelah kamu menyetujui karya.'
+                        : 'File ini tidak punya pratinjau gambar. File asli bisa diunduh setelah kamu menyetujui karya; minta artist mengirim pratinjau lewat revisi bila perlu.'}
+                    </p>
+                  )}
                   {d.note && <p className="text-sm text-body">{d.note}</p>}
                 </li>
               ))}
@@ -153,9 +176,24 @@ export default function OrderDetail() {
   )
 }
 
+function PreviewImage({ path }) {
+  const { data: url, error } = useAsync(() => getDeliverableUrl(path), [path])
+  if (error) return <p className="text-sm text-muted">Pratinjau tidak bisa dimuat.</p>
+  if (!url) return <div className="aspect-video w-full animate-pulse bg-white motion-reduce:animate-none" />
+  return (
+    <img
+      src={url}
+      alt="Pratinjau karya ber-watermark"
+      loading="lazy"
+      className="max-h-[480px] w-full border bg-white object-contain"
+    />
+  )
+}
+
 function NextStep({ order, payment, isClient, isArtist, busy, run, act, navigate, revisionNote }) {
   const [note, setNote] = useState('')
   const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
 
   if (order.status === 'awaiting_payment' && isClient) {
@@ -220,7 +258,9 @@ function NextStep({ order, payment, isClient, isArtist, busy, run, act, navigate
         <h2 className="font-display text-lg font-bold">
           {order.status === 'revision_requested' ? 'Kirim hasil revisi' : 'Kirim karya'}
         </h2>
-        <p className="mt-1 text-sm text-body">Unggah file final (maks. 25 MB). Klien akan diminta menyetujui.</p>
+        <p className="mt-1 text-sm text-body">
+          Unggah file final (maks. 25 MB). Klien hanya melihat pratinjau ber-watermark sampai menyetujui karya.
+        </p>
         {revisionNote && order.status === 'revision_requested' && (
           <p className="mt-3 whitespace-pre-wrap border-t border-dashed pt-2 text-sm">
             <strong>Catatan revisi</strong>
@@ -235,9 +275,10 @@ function NextStep({ order, payment, isClient, isArtist, busy, run, act, navigate
             e.preventDefault()
             if (busy) return
             run('deliver', async () => {
-              await deliverWork(order.id, file, note)
+              await deliverWork(order, file, note, preview)
               setNote('')
               setFile(null)
+              setPreview(null)
             })
           }}
         >
@@ -247,10 +288,25 @@ function NextStep({ order, payment, isClient, isArtist, busy, run, act, navigate
               name="file"
               type="file"
               required
-              accept="image/*,.pdf,.zip,.psd"
+              accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.zip,.psd"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
           </Field>
+          {file && !PREVIEWABLE.includes(file.type) && (
+            <Field
+              label="Gambar pratinjau (disarankan)"
+              hint="File PDF/ZIP/PSD tidak bisa dipratinjau otomatis. Lampirkan tangkapan layar; watermark ditambahkan otomatis."
+              htmlFor="preview"
+            >
+              <Input
+                id="preview"
+                name="preview"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={(e) => setPreview(e.target.files?.[0] ?? null)}
+              />
+            </Field>
+          )}
           <Field label="Catatan untuk klien (opsional)" htmlFor="note">
             <Textarea id="note" name="note" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
@@ -268,7 +324,8 @@ function NextStep({ order, payment, isClient, isArtist, busy, run, act, navigate
       <div>
         <h2 className="font-display text-lg font-bold">Periksa karyanya</h2>
         <p className="mt-1 text-sm text-body">
-          Kalau sudah sesuai, setujui supaya dana diteruskan ke artist. Masih ada {revisionsLeft}× revisi.
+          Periksa pratinjau di bawah. Kalau sudah sesuai, setujui supaya dana diteruskan ke artist dan file asli
+          terbuka. Masih ada {revisionsLeft}× revisi.
         </p>
         <div className="mt-4 flex flex-col gap-3">
           <Button
