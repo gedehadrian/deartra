@@ -51,7 +51,8 @@ export const CONTACT = {
   // Kosong = tidak ditampilkan di footer dan halaman Hubungi Kami.
   phone: '0896-7016-0526',
   whatsapp: 'https://wa.me/6289670160526',
-  address: '',
+  // Alamat kantor sesuai NIB 2711260045501.
+  address: 'Dsn. Muhajirin, Desa Bukit Damai, Kec. Maluk, Kab. Sumbawa Barat, Nusa Tenggara Barat 84459',
 }
 
 export const COMPANY = {
