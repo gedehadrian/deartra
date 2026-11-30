@@ -7,7 +7,16 @@ export const navLinks = [
   { href: '#faq', label: 'FAQ' },
 ]
 
-export const heroPerks = ['QRIS, Virtual Account & e-wallet', 'Harga dalam Rupiah', 'Tanpa biaya tambahan untuk klien']
+export const heroPerks = ['Bayar lewat Virtual Account bank', 'Harga dalam Rupiah', 'Tanpa biaya tambahan untuk klien']
+
+// Tautan footer di semua halaman: katalog dan kebijakan wajib mudah ditemukan (syarat verifikasi DOKU).
+export const footerLinks = [
+  { to: '/jasa', label: 'Katalog Jasa' },
+  { to: '/syarat', label: 'Syarat & Ketentuan' },
+  { to: '/privasi', label: 'Kebijakan Privasi' },
+  { to: '/pengembalian-dana', label: 'Kebijakan Pengembalian Dana' },
+  { to: '/kontak', label: 'Hubungi Kami' },
+]
 
 export const orderSteps = [
   { title: 'Pembayaran diterima', note: 'Dana ditahan aman', state: 'done' },
@@ -57,12 +66,12 @@ export const securityPoints = [
   {
     icon: 'refund',
     title: 'Refund penuh',
-    body: 'Kalau artist membatalkan atau melewati tenggat tanpa kabar, dana kembali utuh.',
+    body: 'Kalau artist tidak mengirim karya sampai 2 hari setelah tenggat, dana kembali utuh.',
   },
   {
     icon: 'clock',
-    title: 'Selesai otomatis',
-    body: 'Tanpa respons 3 hari setelah file final dikirim, pesanan selesai otomatis supaya artist tidak digantung.',
+    title: 'Artist tidak digantung',
+    body: 'Kalau klien tidak menanggapi 3 hari setelah file final dikirim, artist bisa meminta peninjauan dan DeArtra yang memutuskan.',
   },
   {
     icon: 'chat',
@@ -76,8 +85,8 @@ export const artistPerks = [
     strong: 'Bersih 90% dari harga commission.',
     rest: 'Komisi DeArtra 10%, sudah termasuk biaya payment gateway.',
   },
-  { strong: 'Saldo bisa ditarik H+1', rest: 'setelah klien menyetujui hasil akhir.' },
-  { strong: 'Tarik ke rekening bank atau e-wallet,', rest: 'kapan saja kamu butuh.' },
+  { strong: 'Saldo bisa ditarik', rest: 'begitu klien menyetujui hasil akhir.' },
+  { strong: 'Tarik ke rekening bank atau e-wallet', rest: 'atas namamu sendiri.' },
   {
     strong: 'Tidak perlu mengejar DP lewat DM.',
     rest: 'Klien sudah membayar penuh sebelum kamu mulai.',
@@ -104,12 +113,12 @@ export const policies = [
 
 export const faqs = [
   {
-    q: 'Kapan DeArtra bisa dipakai?',
-    a: 'DeArtra sedang dalam tahap early access. Tinggalkan email kamu di bawah, kami kabari begitu pemesanan dibuka.',
+    q: 'Bagaimana cara memesan?',
+    a: 'Daftar akun, pilih jasa di katalog, tulis brief, lalu bayar. Artist mulai mengerjakan setelah pembayaran terkonfirmasi.',
   },
   {
     q: 'Metode pembayaran apa saja yang tersedia?',
-    a: 'QRIS, Virtual Account bank, dan e-wallet.',
+    a: 'Saat ini Virtual Account, yang bisa dibayar lewat transfer dari bank mana pun. QRIS dan e-wallet menyusul.',
   },
   {
     q: 'Apakah klien dikenai biaya tambahan?',
@@ -121,14 +130,8 @@ export const faqs = [
   },
   {
     q: 'Kapan artist menerima pembayaran?',
-    a: 'Saldo artist bisa ditarik H+1 setelah klien menyetujui hasil akhir, ke rekening bank atau e-wallet.',
+    a: 'Saldo artist bisa ditarik setelah klien menyetujui hasil akhir, ke rekening bank atau e-wallet atas nama artist sendiri. Penarikan diproses admin.',
   },
 ]
-
-// Ganti dengan kontak asli sebelum website dipublikasikan.
-export const contact = {
-  email: '[EMAIL KONTAK]',
-  instagram: '[INSTAGRAM]',
-}
 
 export const formatRupiah = (n) => 'Rp' + n.toLocaleString('id-ID')
