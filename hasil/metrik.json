@@ -1,0 +1,98 @@
+{
+  "versi": "1.0.0",
+  "seed": 42,
+  "persona": {
+    "order_selesai": "DA2611300002",
+    "artist_diterima": 135000,
+    "fee_platform": 15000,
+    "auto_release_status": "completed",
+    "refund_status": "refunded",
+    "brief_flag": [
+      "brief_offplatform:tinggi"
+    ]
+  },
+  "keamanan": {
+    "body_diubah_ditolak": true,
+    "tanda_tangan_palsu_ditolak": true,
+    "client_id_asing_ditolak": true,
+    "nominal_tidak_cocok_ditolak": true,
+    "order_tetap_belum_lunas": true,
+    "replay_diabaikan": true,
+    "notifikasi_ganda_idempoten": true,
+    "ledger_tidak_dobel": true,
+    "artist_tidak_bisa_approve_sendiri": true,
+    "log_audit_tanpa_nomor_hp_utuh": true
+  },
+  "detektor": {
+    "baseline_kata_kunci": {
+      "name": "baseline_kata_kunci",
+      "n": 500,
+      "tp": 119,
+      "fp": 102,
+      "tn": 148,
+      "fn": 131,
+      "precision": 0.5385,
+      "recall": 0.476,
+      "f1": 0.5053,
+      "false_positive_rate": 0.408
+    },
+    "deartra_offplatform_guard": {
+      "name": "deartra_offplatform_guard",
+      "n": 500,
+      "tp": 205,
+      "fp": 20,
+      "tn": 230,
+      "fn": 45,
+      "precision": 0.9111,
+      "recall": 0.82,
+      "f1": 0.8632,
+      "false_positive_rate": 0.08
+    },
+    "contoh_kesalahan_deartra": {
+      "salah_tangkap": [
+        "Aku bayar langsung lunas lewat checkout DeArtra ya kak, biar cepat dikerjain.",
+        "Aku bayar langsung lunas lewat checkout DeArtra ya kak, biar cepat dikerjain.",
+        "Aku bayar langsung lunas lewat checkout DeArtra ya kak, biar cepat dikerjain."
+      ],
+      "terlewat": [
+        "Kak boleh minta kontak lain? Biar enak ngobrolnya",
+        "Di sini mahal kak, gimana kalau aku bayar setengah dulu ke kakak langsung?",
+        "Kak boleh minta kontak lain? Biar enak ngobrolnya"
+      ]
+    }
+  },
+  "parameter_survei": {
+    "source": "ASUMSI_AWAL (belum ada data survei; ganti dengan riset/survei_artist.csv)",
+    "n_respondents": 0,
+    "scam_rate_12m": 0.4,
+    "commissions_per_month": 4,
+    "p_incident_per_commission": 0.008333333333333333,
+    "mean_loss_per_incident": 250000,
+    "type_shares": {
+      "klien kabur setelah hasil dikirim": 0.35,
+      "bukti transfer palsu": 0.2,
+      "artist kabur setelah dp": 0.15,
+      "karya dipakai tanpa bayar": 0.15,
+      "akun palsu meniru artist": 0.1,
+      "lainnya": 0.05
+    },
+    "ig_dm_share": 0.8,
+    "hours_admin_per_month": 2,
+    "fee_acceptance": {},
+    "adoption_score_mean": 0.0
+  },
+  "simulasi": {
+    "n_commissions": 10000,
+    "gmv": 1799284000,
+    "incidents_dm": 76,
+    "loss_dm": 14634007,
+    "incidents_deartra": 12,
+    "loss_deartra": 1987960,
+    "platform_fee": 179928400,
+    "loss_per_1000_dm": 1463401,
+    "loss_per_1000_deartra": 198796,
+    "loss_reduction_pct": 86.4,
+    "loss_rate_dm_pct_of_gmv": 0.81,
+    "loss_rate_deartra_pct_of_gmv": 0.11
+  }
+}

@@ -1,0 +1,22 @@
+{"at": "2026-11-30T09:00:00", "type": "register", "order_id": null, "actor": "nadia", "note": "artist"}
+{"at": "2026-11-30T09:00:00", "type": "register", "order_id": null, "actor": "raka", "note": "client"}
+{"at": "2026-11-30T09:00:00", "type": "register", "order_id": null, "actor": "admin", "note": "admin"}
+{"at": "2026-11-30T09:00:00", "type": "order_created", "order_id": "ORD0002", "actor": "raka", "note": "harga=150000 fee=15000"}
+{"at": "2026-11-30T09:00:00", "type": "paid_held", "order_id": "ORD0002", "actor": null, "note": "via VIRTUAL_ACCOUNT_BCA"}
+{"at": "2026-12-03T09:00:00", "type": "delivered", "order_id": "ORD0002", "actor": "nadia", "note": "Hasil final sudah diunggah, preview ber-watermark"}
+{"at": "2026-12-03T09:00:00", "type": "approved_released", "order_id": "ORD0002", "actor": "raka", "note": ""}
+{"at": "2026-12-03T09:00:00", "type": "order_created", "order_id": "ORD0004", "actor": "raka", "note": "harga=150000 fee=15000"}
+{"at": "2026-12-03T09:00:00", "type": "paid_held", "order_id": "ORD0004", "actor": null, "note": "via VIRTUAL_ACCOUNT_BCA"}
+{"at": "2026-12-03T09:00:00", "type": "delivered", "order_id": "ORD0004", "actor": "nadia", "note": "Sudah selesai kak"}
+{"at": "2026-12-06T09:00:00", "type": "auto_released", "order_id": "ORD0004", "actor": null, "note": ""}
+{"at": "2026-12-06T09:00:00", "type": "order_created", "order_id": "ORD0006", "actor": "raka", "note": "harga=150000 fee=15000"}
+{"at": "2026-12-06T09:00:00", "type": "paid_held", "order_id": "ORD0006", "actor": null, "note": "via VIRTUAL_ACCOUNT_BCA"}
+{"at": "2026-12-14T09:00:00", "type": "refunded", "order_id": "ORD0006", "actor": "raka", "note": "artist melewati tenggat"}
+{"at": "2026-12-14T09:00:00", "type": "guard_flag", "order_id": "ORD0008", "actor": "raka", "note": "skor=11 temuan=['nomor_hp', 'frasa_niat', 'frasa_niat', 'frasa_niat', 'frasa_niat']"}
+{"at": "2026-12-14T09:00:00", "type": "order_created", "order_id": "ORD0008", "actor": "raka", "note": "harga=150000 fee=15000"}
+{"at": "2026-12-14T09:00:00", "type": "order_created", "order_id": "ORD0010", "actor": "raka", "note": "harga=150000 fee=15000"}
+{"at": "2026-12-14T09:00:00", "type": "notification_rejected", "order_id": null, "actor": null, "note": "tanda tangan tidak sah"}
+{"at": "2026-12-14T09:00:00", "type": "notification_rejected", "order_id": null, "actor": null, "note": "tanda tangan tidak sah"}
+{"at": "2026-12-14T09:00:00", "type": "notification_rejected", "order_id": null, "actor": null, "note": "tanda tangan tidak sah"}
+{"at": "2026-12-14T09:00:00", "type": "amount_mismatch", "order_id": "ORD0010", "actor": null, "note": "harap 150000, terima 1000"}
+{"at": "2026-12-14T09:00:00", "type": "paid_held", "order_id": "ORD0010", "actor": null, "note": "via VIRTUAL_ACCOUNT_BCA"}

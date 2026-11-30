@@ -4,6 +4,29 @@ Marketplace komisi karya seni. Klien memesan jasa artist, membayar lewat **DOKU*
 
 > Proyek Tugas Akhir IT in Finance — Prasetiya Mulya. Saat ini berjalan di **mode prototipe** (pembayaran simulasi / sandbox DOKU). Pindah ke uang sungguhan cukup dengan mengganti secret di server, tanpa mengubah kode. Lihat [docs/payment-modes.md](docs/payment-modes.md).
 
+## Untuk penilai UAS: demo offline satu perintah
+
+Butuh Python 3.10+. Tanpa kunci API, tanpa internet (setelah `pip install`):
+
+```bash
+pip install -r requirements.txt && python demo.py
+```
+
+Perintah itu menjalankan seluruh alur dan menulis angka ke folder `hasil/`:
+
+| Bagian | Yang dijalankan | Keluaran |
+|---|---|---|
+| Alur persona | Nadia (ilustrator) & Raka (klien): pesan → bayar → dana **ditahan** → kirim hasil ber-watermark → setuju → dana cair 90/10; auto-release jika klien diam 3 hari; refund jika artist lewat tenggat | log di layar, `hasil/log_audit.jsonl` (data pribadi disamarkan) |
+| Keamanan pembayaran | 10 uji: body diubah, tanda tangan palsu, Client-Id asing, nominal beda, replay, notifikasi ganda, otorisasi, log tanpa nomor HP utuh | `hasil/metrik.json → keamanan` |
+| Anti-scam (sebelum vs sesudah) | Detektor ajakan transaksi di luar platform: baseline kata kunci vs `OffPlatformGuard` pada 500 pesan uji *held-out* | presisi, recall, F1, salah tangkap + `grafik_detektor.png` |
+| Simulasi kerugian | Monte Carlo 10.000 komisi: DM + transfer manual vs escrow DeArtra | `hasil/metrik.json → simulasi` + `grafik_kerugian.png` |
+
+- **Keterulangan:** seed tetap (`--seed 42`), jadi angka identik di setiap mesin. Opsi lain: `--n`, `--survey`, `--no-charts`.
+- **Uji otomatis:** `python -m pytest` (31 uji). Uji backend produksi: `cd supabase/functions && deno task test`.
+- **Data survei:** taruh ekspor Google Form di `riset/survei_artist.csv`. Tanpa file itu, simulasi memakai `ASUMSI_AWAL` yang ditandai sebagai asumsi di semua keluaran.
+- **Penanda kode:** `[CERMIN]` = logika yang disalin dari backend produksi (`supabase/functions`), `[BARU-UAS]` = fitur baru untuk UAS.
+- **Versi daring:** https://deartra.id (pembayaran DOKU sandbox).
+
 ## Isi repo
 
 ```
