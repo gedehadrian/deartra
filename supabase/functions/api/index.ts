@@ -2,8 +2,9 @@
 // Body: { "action": "...", ...data }
 import {
   admin, applyDokuResult, corsHeaders, HttpError, json, logOrderEvent, logPaymentEvent,
-  markPaid, markUnpaid, PLATFORM_FEE_PERCENT, requireUser,
+  markPaid, markUnpaid, PLATFORM_FEE_PERCENT, requireAal2, requireUser,
 } from '../_shared/core.ts'
+import { maskPii } from '../_shared/privacy.ts'
 import {
   checkStatus, config, createCheckout, createVirtualAccount, parseDokuDate, releaseSettlement,
 } from '../_shared/doku.ts'
@@ -29,9 +30,9 @@ async function loadOrder(orderId: string) {
 }
 
 function assertParty(order: any, ctx: Ctx, who: 'client' | 'artist' | 'any') {
-  const isAdmin = ctx.profile.role === 'admin'
+  // Admin hanya diakui pada sesi dua langkah (aal2).
   const ok =
-    isAdmin ||
+    ctx.isAdmin ||
     (who !== 'artist' && order.client_id === ctx.user.id) ||
     (who !== 'client' && order.artist_id === ctx.user.id)
   if (!ok) throw new HttpError(403, 'Kamu tidak punya akses ke order ini.')
@@ -187,8 +188,25 @@ async function deliver(ctx: Ctx, body: any) {
   }
   const { data: files } = await admin.storage.from('deliverables').list(order.id, { search: fileName })
   if (!files?.some((f) => f.name === fileName)) throw new HttpError(400, 'File karya belum terunggah.')
+
+  // Pratinjau ber-watermark (opsional, dibuat browser untuk file gambar). Klien hanya bisa membuka
+  // pratinjau ini sampai pesanan disetujui; file asli terbuka setelah selesai (lihat kebijakan storage).
+  let previewPath: string | null = null
+  if (body.preview_path) {
+    const prefix = `${order.id}/pratinjau/`
+    const p = String(body.preview_path)
+    const previewName = p.slice(prefix.length)
+    if (!p.startsWith(prefix) || !previewName || previewName.includes('/')) {
+      throw new HttpError(400, 'Lokasi pratinjau tidak valid.')
+    }
+    const { data: previews } = await admin.storage.from('deliverables')
+      .list(`${order.id}/pratinjau`, { search: previewName })
+    if (!previews?.some((f) => f.name === previewName)) throw new HttpError(400, 'Pratinjau belum terunggah.')
+    previewPath = p
+  }
   await admin.from('deliverables').insert({
-    order_id: order.id, artist_id: order.artist_id, file_path: path, note: body.note ?? null,
+    order_id: order.id, artist_id: order.artist_id, file_path: path, preview_path: previewPath,
+    note: body.note ?? null,
   })
   await admin.from('orders').update({ status: 'delivered', delivered_at: new Date().toISOString() })
     .eq('id', order.id).in('status', ['in_progress', 'revision_requested'])
@@ -255,6 +273,7 @@ async function cancel(ctx: Ctx, body: any) {
 // ---------- Saldo & penarikan ----------
 async function requestWithdrawal(ctx: Ctx, body: any) {
   if (ctx.profile.role !== 'artist') throw new HttpError(403, 'Hanya artist yang bisa menarik saldo.')
+  requireAal2(ctx, 'Penarikan dana wajib verifikasi dua langkah. Aktifkan autentikator di Pengaturan.')
   const amount = Math.floor(Number(body.amount))
   const bank = String(body.bank_name ?? '').trim()
   const number = String(body.account_number ?? '').replace(/\s/g, '')
@@ -262,23 +281,20 @@ async function requestWithdrawal(ctx: Ctx, body: any) {
   if (!Number.isFinite(amount) || amount < 10000) throw new HttpError(400, 'Minimal penarikan Rp10.000.')
   if (!bank || !/^\d{5,20}$/.test(number) || name.length < 3) throw new HttpError(400, 'Data rekening belum lengkap.')
 
-  const { data: rows } = await admin
-    .from('ledger_entries').select('amount').eq('artist_id', ctx.user.id).in('status', ['available', 'paid_out'])
-  const available = (rows ?? []).reduce((s, r) => s + r.amount, 0)
-  if (amount > available) throw new HttpError(409, 'Saldo yang bisa ditarik tidak cukup.')
-
-  const { data: w, error } = await admin.from('withdrawals').insert({
-    artist_id: ctx.user.id, amount, bank_name: bank, account_number: number, account_name: name,
-  }).select('id').single()
-  if (error) throw new HttpError(500, error.message)
-  await admin.from('ledger_entries').insert({
-    artist_id: ctx.user.id, withdrawal_id: w.id, type: 'withdrawal', amount: -amount, status: 'available',
+  // Cek saldo + catat penarikan dalam satu transaksi berkunci (tahan klik ganda / permintaan paralel).
+  const { data: id, error } = await admin.rpc('request_withdrawal_atomic', {
+    p_artist: ctx.user.id, p_amount: amount, p_bank: bank, p_number: number, p_name: name,
   })
-  return { status: 'requested', id: w.id }
+  if (error) {
+    if (/saldo_tidak_cukup/.test(error.message)) throw new HttpError(409, 'Saldo yang bisa ditarik tidak cukup.')
+    throw new HttpError(500, 'Gagal mencatat penarikan.')
+  }
+  return { status: 'requested', id }
 }
 
 async function processWithdrawal(ctx: Ctx, body: any) {
   if (ctx.profile.role !== 'admin') throw new HttpError(403, 'Khusus admin.')
+  requireAal2(ctx, 'Admin wajib verifikasi dua langkah sebelum memproses penarikan.')
   const decision = body.decision === 'paid' ? 'paid' : body.decision === 'rejected' ? 'rejected' : null
   if (!decision) throw new HttpError(400, 'decision harus paid atau rejected.')
   const { data: w } = await admin.from('withdrawals')
@@ -315,7 +331,7 @@ Deno.serve(async (req) => {
     return json(await handler(ctx, body))
   } catch (err) {
     const status = err instanceof HttpError ? err.status : 500
-    if (status === 500) console.error(err)
+    if (status === 500) console.error(maskPii(err instanceof Error ? (err.stack ?? err.message) : String(err)))
     return json({ error: err instanceof Error ? err.message : 'Terjadi kesalahan' }, status)
   }
 })

@@ -1,5 +1,6 @@
 // Utilitas bersama: klien Supabase (service role), CORS, auth, dan logika status pembayaran.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { maskDeep, readJwtClaims } from './privacy.ts'
 
 export const PLATFORM_FEE_PERCENT = 10
 
@@ -36,21 +37,33 @@ export async function requireUser(req: Request) {
   const { data: profile } = await admin
     .from('profiles').select('id, role, display_name').eq('id', data.user.id).single()
   if (!profile) throw new HttpError(403, 'Profil tidak ditemukan.')
-  return { user: data.user, profile }
+  // Token sudah diverifikasi getUser di atas, jadi klaim aal-nya bisa dipercaya.
+  const aal = readJwtClaims(token).aal === 'aal2' ? 'aal2' : 'aal1'
+  const mfaEnrolled = (data.user.factors ?? []).some((f) => f.status === 'verified')
+  // Pengguna yang sudah mengaktifkan autentikator wajib menyelesaikan langkah kedua dulu.
+  if (mfaEnrolled && aal !== 'aal2') throw new HttpError(403, 'Masukkan kode autentikator dulu.')
+  return { user: data.user, profile, aal, isAdmin: profile.role === 'admin' && aal === 'aal2' }
+}
+
+export function requireAal2(ctx: { aal: string }, message: string) {
+  if (ctx.aal !== 'aal2') throw new HttpError(403, message)
 }
 
 export async function logOrderEvent(orderId: string, actorId: string | null, type: string, note?: string) {
   await admin.from('order_events').insert({ order_id: orderId, actor_id: actorId, type, note })
 }
 
+// Semua log pembayaran disamarkan dulu: email, nomor HP, NIK, rekening, dan nama pelanggan.
 export async function logPaymentEvent(row: {
   invoice_number?: string | null
   source: string
   signature_valid?: boolean | null
+  request_id?: string | null
   headers?: unknown
   body?: unknown
 }) {
-  await admin.from('payment_events').insert(row)
+  const { error } = await admin.from('payment_events').insert({ ...row, body: maskDeep(row.body ?? null) })
+  return error
 }
 
 // Tandai pembayaran lunas (dana ditahan). Aman dipanggil berkali-kali (idempoten).
@@ -100,7 +113,7 @@ export async function applyDokuResult(
   const amount = Math.round(Number(body?.order?.amount ?? 0))
   if (status === 'SUCCESS') {
     if (amount !== payment.amount) {
-      console.error('Nominal tidak cocok', { expected: payment.amount, got: amount })
+      console.error('Nominal tidak cocok', { payment: payment.id, expected: payment.amount, got: amount })
       return 'amount_mismatch'
     }
     await markPaid(payment.id, {
