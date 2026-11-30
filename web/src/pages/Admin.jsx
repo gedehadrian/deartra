@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listAllOrders, listAllWithdrawals, listPaymentEvents, processWithdrawal } from '../api/admin.js'
 import { listAllComplaints, updateComplaint } from '../api/support.js'
-import { normalizeName } from '../api/kyc.js'
+import { namesMatch } from '../lib/banks.js'
 import { useAction, useAsync } from '../hooks/useAsync.js'
 import {
   COMPLAINT_CATEGORY,
@@ -120,7 +120,7 @@ function IdentityCheck({ artist, accountName }) {
   if (!artist?.identity_verified_at || !v?.verified_name) {
     return <p className="text-sm text-muted">Identitas: belum terverifikasi</p>
   }
-  const match = normalizeName(v.verified_name) === normalizeName(accountName)
+  const match = namesMatch(accountName, v.verified_name)
   return (
     <p className={`text-sm ${match ? 'text-body' : 'font-semibold'}`}>
       Nama KTP: {v.verified_name} ·{' '}
