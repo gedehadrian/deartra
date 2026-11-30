@@ -2,15 +2,19 @@
 
 Marketplace komisi karya seni. Klien memesan jasa artist, membayar lewat **DOKU**, dan dana **ditahan** sampai klien menyetujui karya. Setelah disetujui, saldo artist bisa ditarik. DeArtra mengambil komisi 10%.
 
-> Proyek Tugas Akhir IT in Finance — Prasetiya Mulya. Saat ini berjalan di **mode prototipe** (pembayaran simulasi / sandbox DOKU). Pindah ke uang sungguhan cukup dengan mengganti secret di server, tanpa mengubah kode. Lihat [docs/payment-modes.md](docs/payment-modes.md).
+> Proyek UAS IT in Financial Service — Prasetiya Mulya. Situs live di https://deartra.id memakai pembayaran DOKU production (Virtual Account); akun DOKU masih dalam review. Mode pembayaran diatur lewat secret di server, tanpa mengubah kode (lihat [docs/payment-modes.md](docs/payment-modes.md)). Demo offline di bawah tidak butuh akun atau kunci apa pun.
 
 ## Untuk penilai UAS: demo offline satu perintah
 
-Butuh Python 3.10+. Tanpa kunci API, tanpa internet (setelah `pip install`):
+Butuh Python 3.10+. Tanpa kunci API, tanpa akun, tanpa internet selain untuk `pip install`. Jalankan di folder repo:
 
 ```bash
-pip install -r requirements.txt && python demo.py
+python -m pip install -r requirements.txt && python demo.py
 ```
+
+- **Windows PowerShell 5** (bawaan Windows) tidak mengenal `&&`; pakai titik koma: `python -m pip install -r requirements.txt; python demo.py`. Kalau `python` tidak dikenali, ganti dengan `py`.
+- **macOS/Linux:** kalau `python` tidak ada, pakai `python3`. Kalau pip menolak dengan pesan *externally-managed-environment*, buat venv dulu (`python3 -m venv .venv && . .venv/bin/activate`), lalu ulangi perintah di atas.
+- **Tanpa instalasi sama sekali:** `python demo.py` tetap berjalan dengan angka yang sama, karena intinya hanya memakai pustaka standar Python. Yang dilewati hanya pembuatan grafik (butuh matplotlib); pytest hanya untuk uji otomatis.
 
 Perintah itu menjalankan seluruh alur dan menulis angka ke folder `hasil/`:
 
