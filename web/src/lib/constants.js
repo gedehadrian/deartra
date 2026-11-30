@@ -58,6 +58,8 @@ export const CONTACT = {
 export const COMPANY = {
   name: 'PT Perorangan Deartra Loka Karya',
   nib: '2711260045501',
+  // Tanda Daftar PSE Lingkup Privat, terbit 30 November 2026.
+  pse: '031537.01/DJAI.PSE/11/2026',
 }
 
 export const COMPLAINT_CATEGORY = {

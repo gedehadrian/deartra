@@ -31,6 +31,7 @@ export default function SiteFooter({ anchors = [] }) {
             )}
           </span>
           {CONTACT.address && <span className="text-body">{CONTACT.address}</span>}
+          <span className="text-body">Terdaftar sebagai PSE Lingkup Privat No. {COMPANY.pse}</span>
         </div>
         <nav aria-label="Tautan footer" className="flex flex-wrap gap-x-5 gap-y-1">
           {anchors.map(({ href, label }) => (

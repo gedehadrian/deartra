@@ -96,6 +96,7 @@ export default function Contact() {
           <ul className="grid gap-1 text-body">
             <li className="font-semibold">{COMPANY.name}</li>
             <li>NIB {COMPANY.nib}</li>
+            <li>Terdaftar sebagai Penyelenggara Sistem Elektronik Lingkup Privat No. {COMPANY.pse}</li>
             {CONTACT.address && <li>{CONTACT.address}</li>}
             <li>Situs: deartra.id</li>
           </ul>
