@@ -18,6 +18,11 @@ const OrderDetail = lazy(() => import('./pages/OrderDetail.jsx'))
 const Studio = lazy(() => import('./pages/Studio.jsx'))
 const Admin = lazy(() => import('./pages/Admin.jsx'))
 const NotFound = lazy(() => import('./pages/NotFound.jsx'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
+const Settings = lazy(() => import('./pages/Settings.jsx'))
+const Help = lazy(() => import('./pages/Help.jsx'))
+const LegalPage = lazy(() => import('./pages/LegalPage.jsx'))
 
 export const ROUTES = {
   home: '/',
@@ -30,6 +35,10 @@ export const ROUTES = {
   order: (id) => `/pesanan/${id}`,
   studio: '/studio',
   admin: '/admin',
+  settings: '/pengaturan',
+  help: '/bantuan',
+  privacy: '/privasi',
+  terms: '/syarat',
 }
 
 export default function AppRoutes() {
@@ -40,6 +49,19 @@ export default function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/masuk" element={<Login />} />
           <Route path="/daftar" element={<Register />} />
+          <Route path="/lupa-sandi" element={<ForgotPassword />} />
+          <Route path="/atur-sandi" element={<ResetPassword />} />
+          <Route path="/privasi" element={<LegalPage doc="privacy" />} />
+          <Route path="/syarat" element={<LegalPage doc="terms" />} />
+          <Route path="/bantuan" element={<Help />} />
+          <Route
+            path="/pengaturan"
+            element={
+              <RequireAuth>
+                <Settings />
+              </RequireAuth>
+            }
+          />
           <Route path="/jasa" element={<Catalog />} />
           <Route path="/jasa/:id" element={<ServiceDetail />} />
           <Route

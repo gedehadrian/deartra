@@ -110,6 +110,12 @@ export default function ServiceDetail() {
               </Button>
             </form>
           )}
+          <Link
+            to={`/bantuan?kategori=konten&jasa=${service.id}`}
+            className="mt-4 inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4"
+          >
+            Laporkan jasa
+          </Link>
         </Card>
       </div>
     </>

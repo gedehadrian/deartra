@@ -1,15 +1,23 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listAllOrders, listAllWithdrawals, listPaymentEvents, processWithdrawal } from '../api/admin.js'
+import { listAllComplaints, updateComplaint } from '../api/support.js'
 import { useAction, useAsync } from '../hooks/useAsync.js'
-import { ORDER_STATUS, PAYMENT_STATUS, WITHDRAWAL_STATUS } from '../lib/constants.js'
+import {
+  COMPLAINT_CATEGORY,
+  COMPLAINT_STATUS,
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  WITHDRAWAL_STATUS,
+} from '../lib/constants.js'
 import { formatDate, formatRupiah } from '../lib/format.js'
-import { Alert, Button, Card, Field, Loading, PageHeader, StatusBadge, Textarea } from '../components/ui.jsx'
+import { Alert, Button, Card, Field, Loading, PageHeader, Select, StatusBadge, Textarea } from '../components/ui.jsx'
 import { ChipButton } from '../components/print.jsx'
 
 const sections = [
   ['orders', 'Pesanan'],
   ['withdrawals', 'Penarikan'],
+  ['complaints', 'Pengaduan'],
   ['events', 'Log pembayaran'],
 ]
 
@@ -168,6 +176,66 @@ function Withdrawals({ items, reload }) {
   )
 }
 
+function ComplaintItem({ item, reload }) {
+  const [status, setStatus] = useState(item.status)
+  const [note, setNote] = useState(item.admin_note ?? '')
+  const [act, busy, error] = useAction()
+  const save = () =>
+    act('save', async () => {
+      await updateComplaint(item.id, { status, adminNote: note })
+      await reload()
+    })
+
+  return (
+    <Card className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-bold">{item.subject}</p>
+          <p className="text-sm text-body">
+            {COMPLAINT_CATEGORY[item.category]} · {item.reporter?.display_name ?? 'Pengguna'}
+            {item.order_code && ` · pesanan ${item.order_code}`}
+            {item.service && ` · jasa "${item.service.title}"`}
+          </p>
+          <time className="mono text-muted" dateTime={item.created_at}>
+            {formatDate(item.created_at)}
+          </time>
+        </div>
+        <StatusBadge map={COMPLAINT_STATUS} value={item.status} />
+      </div>
+      <p className="whitespace-pre-line text-body">{item.message}</p>
+      {error && <Alert>{error}</Alert>}
+      <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+        <Field label="Status" htmlFor={`cs-${item.id}`}>
+          <Select id={`cs-${item.id}`} value={status} onChange={(e) => setStatus(e.target.value)}>
+            {Object.entries(COMPLAINT_STATUS).map(([value, { label }]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Tanggapan untuk pelapor" htmlFor={`cn-${item.id}`}>
+          <Textarea id={`cn-${item.id}`} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </div>
+      <Button variant="outline" loading={busy === 'save'} onClick={save} className="self-start">
+        Simpan
+      </Button>
+    </Card>
+  )
+}
+
+function Complaints({ items, reload }) {
+  if (!items.length) return <Card>Belum ada pengaduan.</Card>
+  return (
+    <div className="grid gap-3">
+      {items.map((item) => (
+        <ComplaintItem key={`${item.id}-${item.updated_at}`} item={item} reload={reload} />
+      ))}
+    </div>
+  )
+}
+
 function PaymentEvents({ items }) {
   if (!items.length) return <Card>Belum ada log pembayaran.</Card>
   return (
@@ -201,12 +269,13 @@ function PaymentEvents({ items }) {
 export default function Admin() {
   const [section, setSection] = useState('orders')
   const { data, error, reload } = useAsync(async () => {
-    const [orders, withdrawals, events] = await Promise.all([
+    const [orders, withdrawals, events, complaints] = await Promise.all([
       listAllOrders(),
       listAllWithdrawals(),
       listPaymentEvents(),
+      listAllComplaints(),
     ])
-    return { orders, withdrawals, events }
+    return { orders, withdrawals, events, complaints }
   }, [])
 
   if (!data) return error ? <Alert>{error.message}</Alert> : <Loading />
@@ -216,13 +285,14 @@ export default function Admin() {
     ['Pesanan terbaru', data.orders.length],
     ['Pesanan selesai', data.orders.filter((order) => order.status === 'completed').length],
     ['Penarikan menunggu', data.withdrawals.filter((item) => item.status === 'requested').length],
+    ['Pengaduan baru', data.complaints.filter((item) => item.status === 'baru').length],
   ]
 
   return (
     <>
       <PageHeader title="Admin" subtitle="Pantau transaksi, proses penarikan artist, dan cek log DOKU." />
       {error && <Alert>{error.message}</Alert>}
-      <dl className="mb-6 grid gap-3 sm:grid-cols-3">
+      <dl className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {metrics.map(([label, value]) => (
           <div key={label} className="surface p-4">
             <dt className="mono text-muted">{label}</dt>
@@ -241,6 +311,7 @@ export default function Admin() {
       <div hidden={section !== 'withdrawals'}>
         <Withdrawals items={data.withdrawals} reload={reload} />
       </div>
+      {section === 'complaints' && <Complaints items={data.complaints} reload={reload} />}
       {section === 'events' && <PaymentEvents items={data.events} />}
     </>
   )
