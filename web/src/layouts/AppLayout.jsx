@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { getAppConfig } from '../api/payments.js'
 import { isConfigured } from '../lib/supabase.js'
 import { Alert } from '../components/ui.jsx'
@@ -42,7 +42,20 @@ export default function AppLayout() {
         )}
       </PageMotion>
       <footer className="site-footer">
-        <div className="shell footer-row mono">© {new Date().getFullYear()} DeArtra</div>
+        <div className="shell footer-row mono">
+          <span>© {new Date().getFullYear()} DeArtra · PT Perorangan Deartra Loka Karya</span>
+          <nav aria-label="Tautan legal" className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link to="/syarat" className="inline-flex min-h-11 items-center hover:underline">
+              Syarat
+            </Link>
+            <Link to="/privasi" className="inline-flex min-h-11 items-center hover:underline">
+              Privasi
+            </Link>
+            <Link to="/bantuan" className="inline-flex min-h-11 items-center hover:underline">
+              Bantuan
+            </Link>
+          </nav>
+        </div>
       </footer>
     </div>
   )

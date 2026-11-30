@@ -39,3 +39,32 @@ export const ORDER_EVENT_LABEL = {
   completed: 'Selesai',
   cancelled: 'Dibatalkan',
 }
+
+// Versi dokumen hukum. Naikkan saat isi Kebijakan Privasi atau S&K berubah;
+// versi yang disetujui pengguna dicatat di tabel user_consents.
+export const LEGAL_VERSION = '2026-11-30'
+
+export const CONTACT = {
+  support: 'bantuan@deartra.id',
+  privacy: 'privasi@deartra.id',
+  security: 'keamanan@deartra.id',
+}
+
+export const COMPANY = {
+  name: 'PT Perorangan Deartra Loka Karya',
+  nib: '2711260045501',
+}
+
+export const COMPLAINT_CATEGORY = {
+  transaksi: 'Masalah pesanan atau pembayaran',
+  konten: 'Laporkan jasa atau konten',
+  data_pribadi: 'Data pribadi (akses, perbaikan, hapus akun)',
+  keamanan: 'Celah keamanan',
+  lainnya: 'Lainnya',
+}
+
+export const COMPLAINT_STATUS = {
+  baru: { label: 'Baru', tone: 'amber' },
+  diproses: { label: 'Diproses', tone: 'blue' },
+  selesai: { label: 'Selesai', tone: 'green' },
+}

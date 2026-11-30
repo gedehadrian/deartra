@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { navLinks } from '../../data/content.js'
 
 export default function Footer() {
@@ -11,6 +12,15 @@ export default function Footer() {
               {label}
             </a>
           ))}
+          <Link className="mono inline-flex min-h-11 items-center hover:underline" to="/syarat">
+            Syarat
+          </Link>
+          <Link className="mono inline-flex min-h-11 items-center hover:underline" to="/privasi">
+            Privasi
+          </Link>
+          <Link className="mono inline-flex min-h-11 items-center hover:underline" to="/bantuan">
+            Bantuan
+          </Link>
         </nav>
       </div>
     </footer>

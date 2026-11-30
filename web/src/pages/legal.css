@@ -1,0 +1,38 @@
+/* ===== Dokumen hukum ===== */
+.legal-doc {
+  max-width: 760px;
+  display: grid;
+  gap: 1rem;
+  line-height: 1.65;
+}
+.legal-doc h2 {
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+  scroll-margin-top: 6rem;
+}
+.legal-doc ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.legal-doc p + p {
+  margin-top: 0.5rem;
+}
+.legal-doc a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-toc {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
+}
+.legal-foot {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
