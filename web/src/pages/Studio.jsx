@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { listMyServices, saveService } from '../api/services.js'
 import { getBalance, listWithdrawals, requestWithdrawal } from '../api/wallet.js'
 import { updateProfile } from '../api/auth.js'
@@ -277,6 +278,8 @@ function ServiceForm({ initial, artistId, onDone, onCancel }) {
 }
 
 function WithdrawForm({ available, onDone }) {
+  const { mfa } = useAuth()
+  const verified = mfa.current === 'aal2'
   const [form, setForm] = useState({ amount: '', bankName: '', accountNumber: '', accountName: '' })
   const [act, busy, error] = useAction()
   const [ok, setOk] = useState('')
@@ -300,6 +303,17 @@ function WithdrawForm({ available, onDone }) {
       <p className="mb-4 text-sm text-muted">
         Bisa ditarik: {formatRupiah(available)} · minimal {formatRupiah(MIN_WITHDRAWAL)}
       </p>
+      {!verified && (
+        <div className="mb-4">
+          <Alert tone="amber">
+            Penarikan dana wajib verifikasi dua langkah.{' '}
+            <Link to="/pengaturan#keamanan" className="underline underline-offset-4">
+              Aktifkan autentikator di Pengaturan
+            </Link>
+            .
+          </Alert>
+        </div>
+      )}
       <form onSubmit={submit} autoComplete="off" className="flex flex-col gap-3">
         {error && <Alert>{error}</Alert>}
         {ok && <Alert tone="green">{ok}</Alert>}
@@ -340,7 +354,7 @@ function WithdrawForm({ available, onDone }) {
         <Field label="Nama pemilik rekening" htmlFor="w-name">
           <Input id="w-name" name="w-name" required value={form.accountName} onChange={set('accountName')} />
         </Field>
-        <Button type="submit" loading={busy === 'withdraw'} disabled={available < MIN_WITHDRAWAL}>
+        <Button type="submit" loading={busy === 'withdraw'} disabled={!verified || available < MIN_WITHDRAWAL}>
           Ajukan penarikan
         </Button>
       </form>

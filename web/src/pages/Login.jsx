@@ -3,23 +3,40 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { signIn } from '../api/auth.js'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useAction } from '../hooks/useAsync.js'
-import { Alert, Button, Card, Field, Input, PageHeader } from '../components/ui.jsx'
+import { MfaChallenge } from '../components/Mfa.jsx'
+import { Alert, Button, Card, Field, Input, Loading, PageHeader } from '../components/ui.jsx'
 
 export default function Login() {
-  const { user } = useAuth()
+  const { user, mfaPending, refreshMfa } = useAuth()
+  const [checking, setChecking] = useState(false)
   const [params] = useSearchParams()
   const next = params.get('next') || '/pesanan'
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
   const [act, busy, error] = useAction()
 
+  // Langkah kedua: akun yang sudah mengaktifkan autentikator.
+  if (user && checking) return <Loading />
+  if (user && mfaPending) {
+    return (
+      <div className="auth-shell">
+        <MfaChallenge onDone={() => navigate(next, { replace: true })} />
+      </div>
+    )
+  }
   if (user) return <Navigate to={next} replace />
 
   const onSubmit = (e) => {
     e.preventDefault()
     act('login', async () => {
-      await signIn(form)
-      navigate(next, { replace: true })
+      setChecking(true)
+      try {
+        await signIn(form)
+        // Cek dulu apakah akun ini memakai autentikator; render di atas yang mengarahkan.
+        await refreshMfa()
+      } finally {
+        setChecking(false)
+      }
     })
   }
 

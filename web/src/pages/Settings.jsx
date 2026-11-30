@@ -1,8 +1,10 @@
 // Pengaturan akun untuk semua peran: profil, email, kata sandi, persetujuan, dan hak atas data.
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { listMyConsents, updateEmail, updatePassword, updateProfile } from '../api/auth.js'
 import { db } from '../api/client.js'
+import { removeTotp } from '../api/mfa.js'
+import { MfaSetup } from '../components/Mfa.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useAction, useAsync } from '../hooks/useAsync.js'
 import { CONTACT, LEGAL_VERSION } from '../lib/constants.js'
@@ -152,6 +154,63 @@ function PasswordSection({ justReset }) {
   )
 }
 
+function SecuritySection({ profile }) {
+  const { mfa, refreshMfa } = useAuth()
+  const [confirmOff, setConfirmOff] = useState(false)
+  const [act, busy, error] = useAction()
+  const factor = mfa.factors[0]
+  const isAdmin = profile.role === 'admin'
+
+  const turnOff = () =>
+    act('off', async () => {
+      await removeTotp(factor.id)
+      await refreshMfa()
+      setConfirmOff(false)
+    })
+
+  return (
+    <Card id="keamanan">
+      <h2 className="mb-1 text-xl font-bold">Verifikasi dua langkah</h2>
+      <p className="mb-4 text-sm text-body">
+        Setelah aktif, setiap kali masuk kamu diminta kode 6 angka dari aplikasi autentikator.
+        {profile.role === 'artist' && ' Wajib untuk menarik saldo.'}
+        {isAdmin && ' Wajib untuk akun admin.'}
+      </p>
+      {error && <Alert>{error}</Alert>}
+      {factor ? (
+        <div className="flex flex-col gap-3">
+          <Alert tone="green">Aktif sejak {formatDate(factor.created_at)}.</Alert>
+          {!confirmOff ? (
+            <Button variant="outline" className="self-start" onClick={() => setConfirmOff(true)}>
+              Nonaktifkan
+            </Button>
+          ) : (
+            <div className="border-t border-dashed pt-3">
+              <p className="mb-3 text-sm">
+                {isAdmin
+                  ? 'Tanpa autentikator, hak admin tidak berlaku sampai kamu mengaktifkannya lagi. Lanjutkan?'
+                  : profile.role === 'artist'
+                    ? 'Tanpa autentikator, kamu tidak bisa menarik saldo. Lanjutkan?'
+                    : 'Akunmu hanya dilindungi kata sandi. Lanjutkan?'}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button variant="danger" loading={busy === 'off'} onClick={turnOff}>
+                  Ya, nonaktifkan
+                </Button>
+                <Button variant="outline" onClick={() => setConfirmOff(false)}>
+                  Batal
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <MfaSetup />
+      )}
+    </Card>
+  )
+}
+
 function ConsentSection({ user }) {
   const { data: consents, reload } = useAsync(() => listMyConsents(), [user.id])
   const [act, busy, error] = useAction()
@@ -220,14 +279,24 @@ function ConsentSection({ user }) {
 export default function Settings() {
   const { user, profile, refreshProfile } = useAuth()
   const [params] = useSearchParams()
+  const { hash } = useLocation()
+
+  // Tautan seperti /pengaturan#keamanan langsung menggulir ke bagiannya.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [hash])
 
   return (
     <>
-      <PageHeader title="Pengaturan" subtitle="Kelola profil, email, kata sandi, dan data pribadimu." />
+      <PageHeader
+        title="Pengaturan"
+        subtitle="Kelola profil, email, kata sandi, verifikasi dua langkah, dan data pribadimu."
+      />
       <div className="grid max-w-2xl gap-6">
         <ProfileSection profile={profile} onSaved={refreshProfile} />
         <EmailSection user={user} />
         <PasswordSection justReset={params.get('sandi') === 'baru'} />
+        <SecuritySection profile={profile} />
         <ConsentSection user={user} />
       </div>
     </>
