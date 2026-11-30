@@ -6,7 +6,7 @@ import CommissionPreview from './CommissionPreview.jsx'
 
 const tickerMessages = [
   'Dana ditahan sampai kamu setuju',
-  'Bayar lewat Virtual Account bank',
+  'Virtual Account · QRIS segera hadir',
   'Karya dari artist Indonesia',
 ]
 

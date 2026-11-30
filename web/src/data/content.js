@@ -7,7 +7,11 @@ export const navLinks = [
   { href: '#faq', label: 'FAQ' },
 ]
 
-export const heroPerks = ['Bayar lewat Virtual Account bank', 'Harga dalam Rupiah', 'Tanpa biaya tambahan untuk klien']
+export const heroPerks = [
+  'Virtual Account · QRIS segera hadir',
+  'Harga dalam Rupiah',
+  'Tanpa biaya tambahan untuk klien',
+]
 
 // Tautan footer di semua halaman: katalog dan kebijakan wajib mudah ditemukan (syarat verifikasi DOKU).
 export const footerLinks = [
@@ -99,11 +103,11 @@ export const EXAMPLE_PRICE = 150000
 export const policies = [
   {
     title: 'Tanpa konten dewasa',
-    body: 'DeArtra tidak menerima commission bermuatan dewasa atau pornografi. Setiap menu dan karya dimoderasi.',
+    body: 'DeArtra tidak menerima commission bermuatan dewasa atau pornografi. Jasa dan karya yang melanggar bisa dilaporkan dan diturunkan paling lambat 1 × 24 jam.',
   },
   {
     title: 'Lisensi yang jelas',
-    body: 'Setiap pesanan mencantumkan lisensi: penggunaan pribadi atau komersial.',
+    body: 'Karya final boleh dipakai untuk keperluan pribadi. Pemakaian komersial hanya bila disebut di jasa.',
   },
   {
     title: 'Karya artist dihormati',
@@ -118,7 +122,7 @@ export const faqs = [
   },
   {
     q: 'Metode pembayaran apa saja yang tersedia?',
-    a: 'Saat ini Virtual Account, yang bisa dibayar lewat transfer dari bank mana pun. QRIS dan e-wallet menyusul.',
+    a: 'Saat ini Virtual Account, yang bisa dibayar lewat transfer dari bank mana pun. QRIS dan e-wallet segera hadir.',
   },
   {
     q: 'Apakah klien dikenai biaya tambahan?',

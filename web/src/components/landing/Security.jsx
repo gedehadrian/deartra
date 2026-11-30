@@ -13,7 +13,7 @@ export default function Security() {
             <p className="mono mb-2">Pembayaran DOKU</p>
             <p className="text-body">{securityPoints[0].body}</p>
             <ul className="mt-4 flex flex-wrap gap-2">
-              {['Virtual Account', 'Transfer dari bank mana pun'].map((method) => (
+              {['Virtual Account', 'QRIS · segera hadir', 'E-wallet · segera hadir'].map((method) => (
                 <li key={method}>
                   <Chip>{method}</Chip>
                 </li>
