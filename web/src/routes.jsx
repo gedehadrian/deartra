@@ -24,6 +24,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
 const Help = lazy(() => import('./pages/Help.jsx'))
 const LegalPage = lazy(() => import('./pages/LegalPage.jsx'))
+const Contact = lazy(() => import('./pages/Contact.jsx'))
 
 export const ROUTES = {
   home: '/',
@@ -41,6 +42,8 @@ export const ROUTES = {
   help: '/bantuan',
   privacy: '/privasi',
   terms: '/syarat',
+  refund: '/pengembalian-dana',
+  contact: '/kontak',
 }
 
 export default function AppRoutes() {
@@ -55,6 +58,8 @@ export default function AppRoutes() {
           <Route path="/atur-sandi" element={<ResetPassword />} />
           <Route path="/privasi" element={<LegalPage doc="privacy" />} />
           <Route path="/syarat" element={<LegalPage doc="terms" />} />
+          <Route path="/pengembalian-dana" element={<LegalPage doc="refund" />} />
+          <Route path="/kontak" element={<Contact />} />
           <Route path="/bantuan" element={<Help />} />
           <Route
             path="/pengaturan"

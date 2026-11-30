@@ -240,3 +240,66 @@ export const terms = {
     },
   ],
 }
+
+// Kebijakan Pengembalian Dana: merinci Syarat & Ketentuan poin 4, 5, 8, dan 9. Detail operasional baru di bagian 5
+// (rekening tujuan dan besar pengembalian). Kalau poin-poin S&K itu berubah, halaman ini ikut diubah.
+export const refund = {
+  title: 'Kebijakan Pengembalian Dana',
+  intro: `Kebijakan ini menjelaskan kapan klien berhak atas pengembalian dana, cara mengajukannya, dan berapa lama prosesnya. Kebijakan ini merupakan bagian dari Syarat & Ketentuan deartra.id yang dikelola ${COMPANY.name} (NIB ${COMPANY.nib}).`,
+  sections: [
+    {
+      id: 'dasar',
+      title: '1. Dana ditahan sampai karya disetujui',
+      body: [
+        'Pembayaran klien tidak langsung diteruskan ke artist. Dana ditahan sampai klien menyetujui karya, sehingga selama pesanan berjalan dana masih bisa dikembalikan bila syarat di bawah terpenuhi.',
+      ],
+    },
+    {
+      id: 'kapan',
+      title: '2. Kapan dana dikembalikan',
+      body: [
+        {
+          list: [
+            'Sebelum membayar: pesanan dapat dibatalkan kapan saja tanpa biaya.',
+            'Artist tidak mengirim karya sampai 2 hari setelah tenggat: klien berhak atas pengembalian dana penuh.',
+            'Pembatalan atau sengketa setelah pembayaran: diajukan lewat halaman Bantuan, lalu ditinjau berdasarkan brief, riwayat pesanan, dan bukti dari kedua pihak. DeArtra memutuskan apakah dana diteruskan ke artist atau dikembalikan ke klien.',
+            'Setelah klien menyetujui karya, dana sudah diteruskan ke artist. Pengembalian hanya dapat dilakukan bila transaksi terbukti penipuan.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'tidak',
+      title: '3. Yang tidak termasuk',
+      body: [
+        {
+          list: [
+            'Perubahan permintaan di luar brief awal yang tidak disepakati artist.',
+            'Ketidakpuasan selera setelah jatah revisi pada jasa terpakai sesuai brief.',
+            'Transaksi yang dilakukan di luar DeArtra.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'cara',
+      title: '4. Cara mengajukan',
+      body: [
+        `Masuk ke akunmu, buka halaman Bantuan, pilih kategori "Masalah pesanan atau pembayaran", lalu sertakan kode pesanan dan alasannya. Kamu juga dapat mengirim email ke ${CONTACT.support}. Pengaduan ditanggapi paling lambat 1 × 24 jam.`,
+      ],
+    },
+    {
+      id: 'proses',
+      title: '5. Waktu dan besar pengembalian',
+      body: [
+        {
+          list: [
+            'Pengembalian dana diproses paling lambat 14 hari kerja setelah disetujui.',
+            'Dana dikembalikan ke rekening atas nama klien yang dicantumkan saat pengajuan.',
+            'Besar pengembalian adalah harga pesanan. Biaya transfer dari bank atau aplikasi klien saat membayar tidak termasuk.',
+          ],
+        },
+      ],
+    },
+  ],
+}

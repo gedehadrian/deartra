@@ -48,6 +48,10 @@ export const CONTACT = {
   support: 'bantuan@deartra.id',
   privacy: 'privasi@deartra.id',
   security: 'keamanan@deartra.id',
+  // Kosong = tidak ditampilkan di footer dan halaman Hubungi Kami.
+  phone: '0896-7016-0526',
+  whatsapp: 'https://wa.me/6289670160526',
+  address: '',
 }
 
 export const COMPANY = {

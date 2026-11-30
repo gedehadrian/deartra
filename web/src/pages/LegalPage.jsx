@@ -1,12 +1,18 @@
-// Halaman dokumen hukum (Kebijakan Privasi, Syarat & Ketentuan). Isi ada di data/legal.js.
+// Halaman dokumen hukum (Kebijakan Privasi, Syarat & Ketentuan, Pengembalian Dana). Isi ada di data/legal.js.
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { privacy, terms } from '../data/legal.js'
+import { privacy, refund, terms } from '../data/legal.js'
 import { LEGAL_VERSION } from '../lib/constants.js'
 import { Card, PageHeader } from '../components/ui.jsx'
 import './legal.css'
 
-const DOCS = { privacy, terms }
+const DOCS = { privacy, terms, refund }
+
+const LINKS = [
+  { doc: 'terms', to: '/syarat', label: 'Syarat & Ketentuan' },
+  { doc: 'privacy', to: '/privasi', label: 'Kebijakan Privasi' },
+  { doc: 'refund', to: '/pengembalian-dana', label: 'Kebijakan Pengembalian Dana' },
+]
 
 function Body({ items }) {
   return items.map((item, i) =>
@@ -52,12 +58,12 @@ export default function LegalPage({ doc }) {
         ))}
         <p className="legal-foot">
           Lihat juga{' '}
-          {doc === 'privacy' ? (
-            <Link to="/syarat">Syarat &amp; Ketentuan</Link>
-          ) : (
-            <Link to="/privasi">Kebijakan Privasi</Link>
-          )}{' '}
-          · <Link to="/bantuan">Bantuan &amp; pengaduan</Link>
+          {LINKS.filter((l) => l.doc !== doc).map((l) => (
+            <span key={l.to}>
+              <Link to={l.to}>{l.label}</Link> ·{' '}
+            </span>
+          ))}
+          <Link to="/kontak">Hubungi Kami</Link>
         </p>
       </Card>
     </>
