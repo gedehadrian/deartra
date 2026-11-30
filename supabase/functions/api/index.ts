@@ -5,6 +5,7 @@ import {
   markPaid, markUnpaid, PLATFORM_FEE_PERCENT, requireAal2, requireUser,
 } from '../_shared/core.ts'
 import { maskPii } from '../_shared/privacy.ts'
+import { applyKycResult, createKycSession, didit, getKycDecision } from '../_shared/didit.ts'
 import {
   checkStatus, config, createCheckout, createVirtualAccount, parseDokuDate, releaseSettlement,
 } from '../_shared/doku.ts'
@@ -52,6 +53,13 @@ async function createPayment(ctx: Ctx, body: any) {
       .from('services').select('*').eq('id', body.service_id).eq('is_active', true).maybeSingle()
     if (!service) throw new HttpError(404, 'Jasa tidak ditemukan atau sudah tidak aktif.')
     if (service.artist_id === ctx.user.id) throw new HttpError(400, 'Kamu tidak bisa memesan jasamu sendiri.')
+    if (didit.enforce) {
+      const { data: artist } = await admin
+        .from('profiles').select('identity_verified_at').eq('id', service.artist_id).single()
+      if (!artist?.identity_verified_at) {
+        throw new HttpError(409, 'Artist ini belum menyelesaikan verifikasi identitas, jadi jasanya belum bisa dipesan.')
+      }
+    }
 
     const fee = Math.round((service.price * PLATFORM_FEE_PERCENT) / 100)
     const { data: created, error } = await admin.from('orders').insert({
@@ -274,6 +282,10 @@ async function cancel(ctx: Ctx, body: any) {
 async function requestWithdrawal(ctx: Ctx, body: any) {
   if (ctx.profile.role !== 'artist') throw new HttpError(403, 'Hanya artist yang bisa menarik saldo.')
   requireAal2(ctx, 'Penarikan dana wajib verifikasi dua langkah. Aktifkan autentikator di Pengaturan.')
+  if (didit.enforce) {
+    const { data: me } = await admin.from('profiles').select('identity_verified_at').eq('id', ctx.user.id).single()
+    if (!me?.identity_verified_at) throw new HttpError(403, 'Selesaikan verifikasi identitas di Studio sebelum menarik dana.')
+  }
   const amount = Math.floor(Number(body.amount))
   const bank = String(body.bank_name ?? '').trim()
   const number = String(body.account_number ?? '').replace(/\s/g, '')
@@ -307,6 +319,40 @@ async function processWithdrawal(ctx: Ctx, body: any) {
   return { status: decision }
 }
 
+// ---------- Verifikasi identitas artist (Didit) ----------
+async function kycStart(ctx: Ctx) {
+  if (ctx.profile.role !== 'artist') throw new HttpError(403, 'Verifikasi identitas khusus artist.')
+  const { data: current } = await admin
+    .from('artist_verifications').select('status').eq('artist_id', ctx.user.id).maybeSingle()
+  if (current?.status === 'approved' || current?.status === 'in_review') return { status: current.status }
+
+  const res = await createKycSession(ctx.user.id, `${config.appUrl}/studio?kyc=selesai`)
+  if (!res.ok || !res.data?.url || !res.data?.session_id) {
+    throw new HttpError(502, `Layanan verifikasi menolak membuat sesi (HTTP ${res.status}). Coba lagi nanti.`)
+  }
+  const { error } = await admin.from('artist_verifications').upsert({
+    artist_id: ctx.user.id, status: 'in_progress', session_id: String(res.data.session_id),
+    verified_name: null, decided_at: null,
+  }, { onConflict: 'artist_id' })
+  if (error) throw new HttpError(500, 'Gagal mencatat sesi verifikasi.')
+  return { status: 'in_progress', url: res.data.url }
+}
+
+// Cek langsung ke Didit (mis. saat artist kembali dari halaman verifikasi sebelum webhook tiba).
+async function kycStatus(ctx: Ctx) {
+  const { data: current } = await admin
+    .from('artist_verifications').select('status, session_id').eq('artist_id', ctx.user.id).maybeSingle()
+  if (!current) return { status: 'not_started' }
+  if (current.session_id && ['in_progress', 'in_review'].includes(current.status)) {
+    const res = await getKycDecision(current.session_id)
+    if (res.ok) {
+      const status = await applyKycResult(admin, ctx.user.id, current.session_id, res.data?.status, res.data)
+      return { status: status ?? current.status }
+    }
+  }
+  return { status: current.status }
+}
+
 const actions: Record<string, (ctx: Ctx, body: any) => Promise<unknown>> = {
   create_payment: createPayment,
   check_payment: checkPayment,
@@ -317,6 +363,8 @@ const actions: Record<string, (ctx: Ctx, body: any) => Promise<unknown>> = {
   cancel,
   request_withdrawal: requestWithdrawal,
   process_withdrawal: processWithdrawal,
+  kyc_start: kycStart,
+  kyc_status: kycStatus,
 }
 
 Deno.serve(async (req) => {
@@ -324,7 +372,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   try {
     const body = await req.json().catch(() => ({}))
-    if (body.action === 'config') return json({ mode: config.mode, fee_percent: PLATFORM_FEE_PERCENT })
+    if (body.action === 'config') {
+      return json({ mode: config.mode, fee_percent: PLATFORM_FEE_PERCENT, kyc_required: didit.enforce })
+    }
     const handler = actions[body.action]
     if (!handler) throw new HttpError(400, 'Aksi tidak dikenal.')
     const ctx = await requireUser(req)
