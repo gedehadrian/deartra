@@ -16,7 +16,7 @@ function Navigation({ landing, profile, onNavigate }) {
 
   const items = [{ to: '/jasa', label: 'Jasa' }]
   if (profile) items.push({ to: '/pesanan', label: 'Pesanan' })
-  if (profile?.role === 'artist') items.push({ to: '/studio', label: 'Studio' })
+  if (profile?.role === 'artist') items.push({ to: '/studio', label: 'Studio' }, { to: '/saldo', label: 'Saldo' })
   if (profile?.role === 'admin') items.push({ to: '/admin', label: 'Admin' })
 
   return items.map(({ to, label }) => (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { getMyVerification, refreshVerification, startVerification } from '../api/kyc.js'
 import { getAppConfig } from '../api/payments.js'
 import {
@@ -9,25 +9,19 @@ import {
   serviceImageUrl,
   uploadServiceImage,
 } from '../api/services.js'
-import { getBalance, listWithdrawals, requestWithdrawal } from '../api/wallet.js'
+import { getBalance } from '../api/wallet.js'
 import { updateProfile } from '../api/auth.js'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useAction, useAsync } from '../hooks/useAsync.js'
-import {
-  CATEGORIES,
-  MIN_SERVICE_PRICE,
-  MIN_WITHDRAWAL,
-  PLATFORM_FEE_PERCENT,
-  KYC_STATUS,
-  WITHDRAWAL_STATUS,
-} from '../lib/constants.js'
-import { formatDate, formatRupiah } from '../lib/format.js'
+import { CATEGORIES, MIN_SERVICE_PRICE, PLATFORM_FEE_PERCENT, KYC_STATUS } from '../lib/constants.js'
+import { formatRupiah } from '../lib/format.js'
 import {
   Alert,
   Button,
   Card,
   Field,
   Input,
+  LinkButton,
   Loading,
   PageHeader,
   Select,
@@ -54,17 +48,13 @@ export default function Studio() {
     error: loadError,
     reload,
   } = useAsync(async () => {
-    const [services, balance, withdrawals] = await Promise.all([
-      listMyServices(user.id),
-      getBalance(user.id),
-      listWithdrawals(user.id),
-    ])
-    return { services, balance, withdrawals }
+    const [services, balance] = await Promise.all([listMyServices(user.id), getBalance(user.id)])
+    return { services, balance }
   }, [user.id])
 
   if (loadError) return <Alert>{loadError.message}</Alert>
   if (!data) return <Loading />
-  const { services, balance, withdrawals } = data
+  const { services, balance } = data
   const load = reload
 
   return (
@@ -72,7 +62,7 @@ export default function Studio() {
       <PageHeader
         title="Studio"
         section="Artist"
-        subtitle="Kelola jasa, pantau saldo, dan tarik penghasilanmu."
+        subtitle="Kelola jasa, verifikasi identitas, dan pantau saldomu."
         action={!editing && <Button onClick={() => setEditing(emptyService)}>+ Jasa baru</Button>}
       />
 
@@ -126,30 +116,14 @@ export default function Studio() {
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <WithdrawForm available={balance.available} onDone={load} />
-        <Card>
-          <h2 className="mb-3 font-display text-lg font-bold">Riwayat penarikan</h2>
-          {withdrawals.length === 0 ? (
-            <p className="text-body">Belum ada penarikan.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-line">
-              {withdrawals.map((w) => (
-                <li key={w.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <div>
-                    <p className="amount">{formatRupiah(w.amount)}</p>
-                    <p className="text-muted">
-                      {w.bank_name} · {formatDate(w.created_at)}
-                    </p>
-                    {w.admin_note && <p className="text-muted">{w.admin_note}</p>}
-                  </div>
-                  <StatusBadge map={WITHDRAWAL_STATUS} value={w.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+      <Card className="mb-10 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-body">
+          Bisa ditarik: <span className="amount">{formatRupiah(balance.available)}</span>
+        </p>
+        <LinkButton to="/saldo" variant="outline">
+          Tarik saldo
+        </LinkButton>
+      </Card>
 
       <ProfileForm profile={profile} onSaved={refreshProfile} />
     </>
@@ -441,91 +415,6 @@ function KycCard({ artistId }) {
           )}
         </div>
       )}
-    </Card>
-  )
-}
-
-function WithdrawForm({ available, onDone }) {
-  const { mfa } = useAuth()
-  const verified = mfa.current === 'aal2'
-  const [form, setForm] = useState({ amount: '', bankName: '', accountNumber: '', accountName: '' })
-  const [act, busy, error] = useAction()
-  const [ok, setOk] = useState('')
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-
-  function submit(event) {
-    event.preventDefault()
-    if (busy) return
-    setOk('')
-    act('withdraw', async () => {
-      await requestWithdrawal(form)
-      setOk('Permintaan penarikan dikirim. Admin akan mentransfer ke rekeningmu.')
-      setForm((values) => ({ ...values, amount: '' }))
-      await onDone()
-    })
-  }
-
-  return (
-    <Card>
-      <h2 className="mb-1 font-display text-lg font-bold">Tarik saldo</h2>
-      <p className="mb-4 text-sm text-muted">
-        Bisa ditarik: {formatRupiah(available)} · minimal {formatRupiah(MIN_WITHDRAWAL)}
-      </p>
-      {!verified && (
-        <div className="mb-4">
-          <Alert tone="amber">
-            Penarikan dana wajib verifikasi dua langkah.{' '}
-            <Link to="/pengaturan#keamanan" className="underline underline-offset-4">
-              Aktifkan autentikator di Pengaturan
-            </Link>
-            .
-          </Alert>
-        </div>
-      )}
-      <form onSubmit={submit} autoComplete="off" className="flex flex-col gap-3">
-        {error && <Alert>{error}</Alert>}
-        {ok && <Alert tone="green">{ok}</Alert>}
-        <Field label="Jumlah (Rp)" htmlFor="w-amount">
-          <Input
-            id="w-amount"
-            name="w-amount"
-            prefix="Rp"
-            type="number"
-            min={MIN_WITHDRAWAL}
-            max={available || undefined}
-            required
-            value={form.amount}
-            onChange={set('amount')}
-          />
-        </Field>
-        <Field label="Bank / e-wallet" htmlFor="w-bank">
-          <Input
-            id="w-bank"
-            name="w-bank"
-            required
-            placeholder="Misal: BCA…"
-            value={form.bankName}
-            onChange={set('bankName')}
-          />
-        </Field>
-        <Field label="Nomor rekening" htmlFor="w-number">
-          <Input
-            id="w-number"
-            name="w-number"
-            inputMode="numeric"
-            spellCheck={false}
-            required
-            value={form.accountNumber}
-            onChange={set('accountNumber')}
-          />
-        </Field>
-        <Field label="Nama pemilik rekening" htmlFor="w-name">
-          <Input id="w-name" name="w-name" required value={form.accountName} onChange={set('accountName')} />
-        </Field>
-        <Button type="submit" loading={busy === 'withdraw'} disabled={!verified || available < MIN_WITHDRAWAL}>
-          Ajukan penarikan
-        </Button>
-      </form>
     </Card>
   )
 }

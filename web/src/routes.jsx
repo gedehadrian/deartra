@@ -16,6 +16,7 @@ const MockPay = lazy(() => import('./pages/MockPay.jsx'))
 const Orders = lazy(() => import('./pages/Orders.jsx'))
 const OrderDetail = lazy(() => import('./pages/OrderDetail.jsx'))
 const Studio = lazy(() => import('./pages/Studio.jsx'))
+const Wallet = lazy(() => import('./pages/Wallet.jsx'))
 const Admin = lazy(() => import('./pages/Admin.jsx'))
 const NotFound = lazy(() => import('./pages/NotFound.jsx'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
@@ -34,6 +35,7 @@ export const ROUTES = {
   orders: '/pesanan',
   order: (id) => `/pesanan/${id}`,
   studio: '/studio',
+  wallet: '/saldo',
   admin: '/admin',
   settings: '/pengaturan',
   help: '/bantuan',
@@ -93,6 +95,14 @@ export default function AppRoutes() {
             element={
               <RequireAuth role="artist">
                 <Studio />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/saldo"
+            element={
+              <RequireAuth role="artist">
+                <Wallet />
               </RequireAuth>
             }
           />

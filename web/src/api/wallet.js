@@ -1,4 +1,4 @@
-// Saldo & penarikan artist.
+// Saldo, rekening tersimpan, dan penarikan artist.
 import { db, unwrap, invoke } from './client.js'
 
 /** { pending, available, paid_out } dalam rupiah. */
@@ -13,10 +13,14 @@ export async function listWithdrawals(artistId) {
   )
 }
 
-export const requestWithdrawal = ({ amount, bankName, accountNumber, accountName }) =>
-  invoke('request_withdrawal', {
-    amount: Number(amount),
-    bank_name: bankName,
-    account_number: accountNumber,
-    account_name: accountName,
-  })
+/** Rekening tujuan penarikan yang tersimpan, atau null. */
+export async function getPayoutAccount(artistId) {
+  return unwrap(await db().from('payout_accounts').select('*').eq('artist_id', artistId).maybeSingle())
+}
+
+/** Simpan/ganti rekening (server mewajibkan verifikasi dua langkah). */
+export const savePayoutAccount = ({ bankCode, accountNumber, accountName }) =>
+  invoke('save_payout_account', { bank_code: bankCode, account_number: accountNumber, account_name: accountName })
+
+/** Dana selalu dikirim ke rekening tersimpan. */
+export const requestWithdrawal = ({ amount }) => invoke('request_withdrawal', { amount: Number(amount) })

@@ -22,11 +22,3 @@ export async function startVerification() {
 
 /** Tanyakan hasil terbaru ke Didit (dipakai saat kembali dari halaman verifikasi). */
 export const refreshVerification = () => invoke('kyc_status')
-
-/** Samakan penulisan nama untuk membandingkan nama KTP dengan nama pemilik rekening. */
-export const normalizeName = (name = '') =>
-  name
-    .toUpperCase()
-    .replace(/[^A-Z\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
