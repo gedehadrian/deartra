@@ -18,6 +18,7 @@ export const privacy = {
             'Pesanan: brief, file karya, permintaan revisi, dan riwayat status pesanan.',
             'Pembayaran: nomor invoice, nominal, kanal pembayaran, dan status. Data kartu, rekening, atau dompet digital pembayar diproses oleh DOKU dan tidak kami simpan.',
             'Penarikan dana artist: nama bank, nomor rekening, dan nama pemilik rekening. Ini data keuangan pribadi yang termasuk data pribadi bersifat spesifik.',
+            'Verifikasi identitas artist: status verifikasi dan nama sesuai e-KTP. Foto e-KTP, selfie, dan data perangkat saat verifikasi diproses oleh Didit; DeArtra tidak menyimpan foto tersebut.',
             'Pengaduan dan laporan yang kamu kirim lewat halaman Bantuan.',
             'Bukti persetujuan: versi Syarat & Ketentuan dan Kebijakan Privasi yang kamu setujui, serta waktu persetujuannya.',
             'Data teknis: alamat IP dan waktu akses yang dicatat penyedia infrastruktur kami untuk keamanan.',
@@ -53,10 +54,11 @@ export const privacy = {
             'Vercel (hosting situs).',
             'DOKU / PT Nusa Satu Inti Artha (pemrosesan pembayaran, penyedia jasa pembayaran berizin Bank Indonesia).',
             'Hostinger (layanan email).',
+            'Didit (verifikasi identitas artist: foto e-KTP, selfie, dan data perangkat; diproses di luar Indonesia).',
             'Aparat atau lembaga berwenang, hanya bila diwajibkan peraturan perundang-undangan.',
           ],
         },
-        'Data kami disimpan di Singapura. Kami hanya memakai penyedia yang menerapkan enkripsi dan kontrol akses yang memadai.',
+        'Data kami disimpan di Singapura, dan verifikasi identitas artist diproses Didit di luar Indonesia. Kami hanya memakai penyedia yang menerapkan enkripsi dan kontrol akses yang memadai.',
       ],
     },
     {
@@ -77,6 +79,7 @@ export const privacy = {
       title: '5. Keamanan',
       body: [
         'Koneksi ke DeArtra dienkripsi dengan HTTPS. Akses data dibatasi per pengguna dan per peran di tingkat basis data. Kunci rahasia pembayaran disimpan terpisah dari kode, dan setiap notifikasi pembayaran diverifikasi tanda tangan digitalnya.',
+        'Verifikasi dua langkah dengan aplikasi autentikator tersedia untuk semua akun dan wajib untuk admin serta untuk menarik dana. Email, nomor HP, dan nomor rekening disamarkan di log sistem.',
         'Bila terjadi kegagalan pelindungan data pribadi, kami memberi tahu pengguna yang terdampak dan lembaga pengawas secara tertulis paling lambat 3 × 24 jam, sesuai Pasal 46 UU 27/2022.',
       ],
     },
