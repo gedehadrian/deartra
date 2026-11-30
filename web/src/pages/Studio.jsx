@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getMyVerification, refreshVerification, startVerification } from '../api/kyc.js'
 import { getAppConfig } from '../api/payments.js'
-import { listMyServices, saveService } from '../api/services.js'
+import {
+  listMyServices,
+  MAX_SERVICE_IMAGES,
+  saveService,
+  serviceImageUrl,
+  uploadServiceImage,
+} from '../api/services.js'
 import { getBalance, listWithdrawals, requestWithdrawal } from '../api/wallet.js'
 import { updateProfile } from '../api/auth.js'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -37,6 +43,7 @@ const emptyService = {
   delivery_days: 7,
   revisions: 2,
   is_active: true,
+  image_paths: [],
 }
 
 export default function Studio() {
@@ -159,8 +166,78 @@ function Stat({ label, value, hint, accent }) {
   )
 }
 
+function ServiceImages({ artistId, paths, onChange }) {
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
+  const room = MAX_SERVICE_IMAGES - paths.length
+
+  async function add(event) {
+    const files = [...(event.target.files ?? [])].slice(0, room)
+    event.target.value = ''
+    if (!files.length) return
+    setError('')
+    setUploading(true)
+    try {
+      const added = []
+      for (const file of files) added.push(await uploadServiceImage(artistId, file))
+      onChange([...paths, ...added])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm font-semibold">Gambar contoh karya (maks. {MAX_SERVICE_IMAGES})</p>
+      <p className="text-sm text-body">
+        Gambar pertama jadi sampul di katalog. Pakai karyamu sendiri; jiplakan dan konten dewasa akan diturunkan.
+      </p>
+      {error && <Alert>{error}</Alert>}
+      {paths.length > 0 && (
+        <ul className="grid grid-cols-3 gap-3">
+          {paths.map((path, i) => (
+            <li key={path} className="grid gap-1">
+              <img
+                src={serviceImageUrl(path)}
+                alt={`Gambar contoh ${i + 1}`}
+                className="aspect-[16/10] w-full border object-cover"
+              />
+              <button
+                type="button"
+                className="mono inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                onClick={() => onChange(paths.filter((p) => p !== path))}
+              >
+                {i === 0 ? 'Hapus sampul' : 'Hapus'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {room > 0 && (
+        <Field label={uploading ? 'Mengunggah…' : 'Tambah gambar'} hint="JPG, PNG, atau WEBP." htmlFor="service-images">
+          <Input
+            id="service-images"
+            name="service-images"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            disabled={uploading}
+            onChange={add}
+          />
+        </Field>
+      )}
+    </div>
+  )
+}
+
 function ServiceForm({ initial, artistId, onDone, onCancel }) {
-  const [form, setForm] = useState(initial)
+  const [form, setForm] = useState(() => ({
+    ...initial,
+    image_paths: initial.image_paths ?? [],
+    original_image_paths: initial.image_paths ?? [],
+  }))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const set = (key) => (e) =>
@@ -265,6 +342,13 @@ function ServiceForm({ initial, artistId, onDone, onCancel }) {
             onChange={set('revisions')}
           />
         </Field>
+        <div className="sm:col-span-2">
+          <ServiceImages
+            artistId={artistId}
+            paths={form.image_paths}
+            onChange={(image_paths) => setForm((f) => ({ ...f, image_paths }))}
+          />
+        </div>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input type="checkbox" checked={form.is_active} onChange={set('is_active')} />
           Tampilkan di katalog (menerima order)

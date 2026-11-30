@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getService } from '../api/services.js'
+import { getService, serviceImageUrl } from '../api/services.js'
 import { getAppConfig } from '../api/payments.js'
 import { goToCheckout, placeOrder } from '../api/orders.js'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -18,6 +18,7 @@ export default function ServiceDetail() {
   const { data: config } = useAsync(() => getAppConfig().catch(() => null), [])
   const [brief, setBrief] = useState('')
   const [agree, setAgree] = useState(false)
+  const [shown, setShown] = useState(0)
   const [act, busy, error] = useAction()
 
   if (service === undefined && !loadError) return <Loading />
@@ -25,6 +26,7 @@ export default function ServiceDetail() {
 
   const isOwn = user?.id === service.artist_id
   const verified = Boolean(service.artist?.identity_verified_at)
+  const images = service.image_paths ?? []
   const price = formatRupiah(service.price)
   const order = (event) => {
     event.preventDefault()
@@ -48,8 +50,25 @@ export default function ServiceDetail() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid min-w-0 content-start gap-4">
           <div className="surface">
-            <ServiceMedia service={service} className="border-b-0" />
+            <ServiceMedia service={service} imagePath={images[shown] ?? images[0]} className="border-b-0" />
           </div>
+          {images.length > 1 && (
+            <ul className="grid grid-cols-3 gap-3" aria-label="Gambar contoh lainnya">
+              {images.map((path, i) => (
+                <li key={path}>
+                  <button
+                    type="button"
+                    aria-label={`Lihat gambar contoh ${i + 1}`}
+                    aria-pressed={i === shown}
+                    onClick={() => setShown(i)}
+                    className={`block w-full border ${i === shown ? 'outline outline-2 outline-ink' : ''}`}
+                  >
+                    <img src={serviceImageUrl(path)} alt="" className="aspect-[16/10] w-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <Card>
             <h2 className="mb-3 text-xl font-bold">Deskripsi jasa</h2>
             <p className="whitespace-pre-line text-body">{service.description}</p>
