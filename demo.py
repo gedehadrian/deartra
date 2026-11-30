@@ -208,7 +208,7 @@ def main() -> int:
         "persona": scenario_persona(mk),
         "keamanan": scenario_security(mk),
         "detektor": scenario_detector(args.seed, args.out),
-        "parameter_survei": params.to_dict(),
+        "parameter_simulasi": params.to_dict(),
         "simulasi": scenario_simulation(params, args.n, args.seed),
     }
     (args.out / "metrik.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")

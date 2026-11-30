@@ -61,8 +61,8 @@
       ]
     }
   },
-  "parameter_survei": {
-    "source": "ASUMSI_AWAL (belum ada data survei; ganti dengan riset/survei_artist.csv)",
+  "parameter_simulasi": {
+    "source": "ASUMSI_AWAL (tanpa survei; nilainya di deartra_offline/survey.py, alasannya di laporan Bagian 1)",
     "n_respondents": 0,
     "scam_rate_12m": 0.4,
     "commissions_per_month": 4,

@@ -1,7 +1,8 @@
-"""[BARU-UAS] Baca hasil survei artist (ekspor CSV Google Form) menjadi parameter simulasi.
+"""[BARU-UAS] Parameter simulasi kerugian.
 
-Letakkan file ekspor di riset/survei_artist.csv. Jika belum ada, dipakai ASUMSI_AWAL yang
-ditandai jelas sebagai asumsi (bukan data) di semua keluaran.
+UAS ini tidak memakai survei: simulasi memakai ASUMSI_AWAL, yang ditandai jelas sebagai asumsi
+(bukan data) di semua keluaran. Kalau kelak ada data nyata (ekspor CSV Google Form), taruh di
+riset/survei_artist.csv lalu jalankan ulang; fungsi load() di bawah akan memakainya.
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ class SurveyParams:
 
 
 ASUMSI_AWAL = SurveyParams(
-    source="ASUMSI_AWAL (belum ada data survei; ganti dengan riset/survei_artist.csv)",
+    source="ASUMSI_AWAL (tanpa survei; nilainya di deartra_offline/survey.py, alasannya di laporan Bagian 1)",
     n_respondents=0,
     scam_rate_12m=0.40,
     commissions_per_month=4,

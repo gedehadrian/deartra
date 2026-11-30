@@ -49,7 +49,7 @@ def run(params: SurveyParams, n: int = 10_000, seed: int = 42) -> SimResult:
         fee += round(price * PLATFORM_FEE_PERCENT / 100)
         if rng.random() < params.p_incident_per_commission:
             kind = rng.choices(types, weights)[0]
-            # Kerugian per insiden: pakai rata-rata survei, dibatasi harga order (tidak bisa rugi > nilai order x 1,5).
+            # Kerugian per insiden: pakai rata-rata dari parameter (asumsi atau data), dibatasi harga order (tidak bisa rugi > nilai order x 1,5).
             loss = int(min(params.mean_loss_per_incident * rng.uniform(0.5, 1.5), price * 1.5))
             inc_dm += 1
             loss_dm += loss

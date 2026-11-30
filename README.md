@@ -23,9 +23,9 @@ Perintah itu menjalankan seluruh alur dan menulis angka ke folder `hasil/`:
 
 - **Keterulangan:** seed tetap (`--seed 42`), jadi angka identik di setiap mesin. Opsi lain: `--n`, `--survey`, `--no-charts`.
 - **Uji otomatis:** `python -m pytest` (31 uji). Uji backend produksi: `cd supabase/functions && deno task test`.
-- **Data survei:** taruh ekspor Google Form di `riset/survei_artist.csv`. Tanpa file itu, simulasi memakai `ASUMSI_AWAL` yang ditandai sebagai asumsi di semua keluaran.
+- **Parameter kerugian:** tidak ada survei, jadi simulasi memakai `ASUMSI_AWAL` (40% artist kena scam per tahun, 4 komisi per bulan, Rp250.000 per kejadian) yang ditandai sebagai asumsi di semua keluaran. Kalau kelak ada data nyata, taruh ekspor CSV di `riset/survei_artist.csv` lalu jalankan ulang.
 - **Penanda kode:** `[CERMIN]` = logika yang disalin dari backend produksi (`supabase/functions`), `[BARU-UAS]` = fitur baru untuk UAS.
-- **Versi daring:** https://deartra.id (pembayaran DOKU sandbox).
+- **Versi daring:** https://deartra.id (pembayaran DOKU production lewat Virtual Account; akun DOKU masih direview).
 
 ## Isi repo
 
