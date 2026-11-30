@@ -6,6 +6,7 @@ import {
 } from '../_shared/core.ts'
 import { maskPii } from '../_shared/privacy.ts'
 import { applyKycResult, createKycSession, didit, getKycDecision } from '../_shared/didit.ts'
+import { BANKS, namesMatch } from '../_shared/banks.ts'
 import {
   checkStatus, config, createCheckout, createVirtualAccount, parseDokuDate, releaseSettlement,
 } from '../_shared/doku.ts'
@@ -279,6 +280,36 @@ async function cancel(ctx: Ctx, body: any) {
 }
 
 // ---------- Saldo & penarikan ----------
+async function kycName(artistId: string) {
+  const { data } = await admin
+    .from('artist_verifications').select('status, verified_name').eq('artist_id', artistId).maybeSingle()
+  return data?.status === 'approved' ? data.verified_name : null
+}
+
+// Simpan atau ganti rekening tujuan penarikan. Wajib dua langkah karena pembajak akun biasanya mengganti rekening dulu.
+async function savePayoutAccount(ctx: Ctx, body: any) {
+  if (ctx.profile.role !== 'artist') throw new HttpError(403, 'Hanya artist yang punya rekening penarikan.')
+  requireAal2(ctx, 'Menyimpan rekening wajib verifikasi dua langkah. Aktifkan autentikator di Pengaturan.')
+  const code = String(body.bank_code ?? '')
+  const bankName = BANKS[code]
+  const number = String(body.account_number ?? '').replace(/[\s-]/g, '')
+  const name = String(body.account_name ?? '').replace(/\s+/g, ' ').trim()
+  if (!bankName) throw new HttpError(400, 'Pilih bank atau e-wallet dari daftar.')
+  if (!/^\d{5,20}$/.test(number)) throw new HttpError(400, 'Nomor rekening harus 5–20 angka.')
+  if (name.length < 3 || name.length > 120) throw new HttpError(400, 'Isi nama pemilik rekening.')
+
+  const matches = namesMatch(name, await kycName(ctx.user.id))
+  if (didit.enforce && !matches) {
+    throw new HttpError(409, 'Nama pemilik rekening harus sama dengan nama di KTP yang sudah diverifikasi.')
+  }
+  const { error } = await admin.from('payout_accounts').upsert({
+    artist_id: ctx.user.id, bank_code: code, bank_name: bankName, account_number: number,
+    account_name: name, name_matches_kyc: matches,
+  }, { onConflict: 'artist_id' })
+  if (error) throw new HttpError(500, 'Gagal menyimpan rekening.')
+  return { saved: true, name_matches_kyc: matches }
+}
+
 async function requestWithdrawal(ctx: Ctx, body: any) {
   if (ctx.profile.role !== 'artist') throw new HttpError(403, 'Hanya artist yang bisa menarik saldo.')
   requireAal2(ctx, 'Penarikan dana wajib verifikasi dua langkah. Aktifkan autentikator di Pengaturan.')
@@ -287,15 +318,20 @@ async function requestWithdrawal(ctx: Ctx, body: any) {
     if (!me?.identity_verified_at) throw new HttpError(403, 'Selesaikan verifikasi identitas di Studio sebelum menarik dana.')
   }
   const amount = Math.floor(Number(body.amount))
-  const bank = String(body.bank_name ?? '').trim()
-  const number = String(body.account_number ?? '').replace(/\s/g, '')
-  const name = String(body.account_name ?? '').trim()
   if (!Number.isFinite(amount) || amount < 10000) throw new HttpError(400, 'Minimal penarikan Rp10.000.')
-  if (!bank || !/^\d{5,20}$/.test(number) || name.length < 3) throw new HttpError(400, 'Data rekening belum lengkap.')
+
+  // Dana hanya dikirim ke rekening tersimpan, bukan rekening yang diketik saat itu.
+  const { data: account } = await admin
+    .from('payout_accounts').select('*').eq('artist_id', ctx.user.id).maybeSingle()
+  if (!account) throw new HttpError(409, 'Simpan rekening penarikan dulu.')
+  if (didit.enforce && !account.name_matches_kyc) {
+    throw new HttpError(409, 'Nama pemilik rekening belum cocok dengan nama di KTP. Perbarui rekeningmu.')
+  }
 
   // Cek saldo + catat penarikan dalam satu transaksi berkunci (tahan klik ganda / permintaan paralel).
   const { data: id, error } = await admin.rpc('request_withdrawal_atomic', {
-    p_artist: ctx.user.id, p_amount: amount, p_bank: bank, p_number: number, p_name: name,
+    p_artist: ctx.user.id, p_amount: amount, p_bank: account.bank_name,
+    p_number: account.account_number, p_name: account.account_name,
   })
   if (error) {
     if (/saldo_tidak_cukup/.test(error.message)) throw new HttpError(409, 'Saldo yang bisa ditarik tidak cukup.')
@@ -362,6 +398,7 @@ const actions: Record<string, (ctx: Ctx, body: any) => Promise<unknown>> = {
   approve,
   cancel,
   request_withdrawal: requestWithdrawal,
+  save_payout_account: savePayoutAccount,
   process_withdrawal: processWithdrawal,
   kyc_start: kycStart,
   kyc_status: kycStatus,
