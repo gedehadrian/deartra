@@ -19,6 +19,7 @@ export default function Register() {
     displayName: '',
     email: '',
     password: '',
+    agreed: false,
   })
   const [info, setInfo] = useState('')
   const [act, busy, error, setError] = useAction()
@@ -30,6 +31,7 @@ export default function Register() {
   const onSubmit = (e) => {
     e.preventDefault()
     if (form.password.length < 8) return setError('Kata sandi minimal 8 karakter.')
+    if (!form.agreed) return setError('Centang persetujuan S&K, Kebijakan Privasi, dan usia 18+ dulu.')
     act('register', async () => {
       const { session } = await signUp(form)
       if (!session) setInfo('Akun dibuat. Cek email kamu untuk konfirmasi, lalu masuk.')
@@ -96,7 +98,28 @@ export default function Register() {
               onChange={set('password')}
             />
           </Field>
-          <Button type="submit" loading={busy === 'register'} className="w-full">
+          <label className="flex items-start gap-2 text-sm text-body">
+            <input
+              type="checkbox"
+              name="agreed"
+              className="mt-1 size-4 shrink-0"
+              checked={form.agreed}
+              onChange={(e) => setForm((f) => ({ ...f, agreed: e.target.checked }))}
+              required
+            />
+            <span>
+              Saya berusia minimal 18 tahun dan menyetujui{' '}
+              <Link to="/syarat" target="_blank" className="font-semibold underline underline-offset-4">
+                Syarat &amp; Ketentuan
+              </Link>{' '}
+              serta{' '}
+              <Link to="/privasi" target="_blank" className="font-semibold underline underline-offset-4">
+                Kebijakan Privasi
+              </Link>{' '}
+              DeArtra.
+            </span>
+          </label>
+          <Button type="submit" loading={busy === 'register'} disabled={!form.agreed} className="w-full">
             Daftar
           </Button>
         </form>

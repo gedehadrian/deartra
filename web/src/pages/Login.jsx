@@ -52,6 +52,9 @@ export default function Login() {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
           </Field>
+          <Link to="/lupa-sandi" className="-mt-2 self-end text-sm underline underline-offset-4">
+            Lupa kata sandi?
+          </Link>
           <Button type="submit" loading={busy === 'login'} className="w-full">
             Masuk
           </Button>

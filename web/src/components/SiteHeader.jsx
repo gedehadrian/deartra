@@ -34,6 +34,13 @@ function AccountLinks({ landing, profile, onSignOut, onNavigate }) {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <span className="max-w-40 truncate text-sm">Hai, {profile.display_name}</span>
+        <Link
+          to="/pengaturan"
+          className="mono inline-flex min-h-11 items-center underline underline-offset-4"
+          onClick={onNavigate}
+        >
+          Pengaturan
+        </Link>
         <button type="button" className="mono min-h-11 underline underline-offset-4" onClick={onSignOut}>
           Keluar
         </button>
