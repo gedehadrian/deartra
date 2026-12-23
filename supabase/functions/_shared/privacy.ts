@@ -1,5 +1,5 @@
 // Penyamaran data pribadi sebelum disimpan ke log (UU 27/2022 Pasal 35-36: minimisasi dan kerahasiaan).
-// Aturannya sama dengan deartra_offline/privacy.py supaya hasil uji offline berlaku di produksi.
+// Aturan ini dulu disamakan dengan versi offline tugas kuliah (sekarang di branch arsip-uas).
 
 const EMAIL = /\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9])[A-Za-z0-9.-]*\.([A-Za-z]{2,})\b/g
 const NIK = /\b(\d{4})\d{8}(\d{4})\b/g
