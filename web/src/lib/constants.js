@@ -42,7 +42,7 @@ export const ORDER_EVENT_LABEL = {
 
 // Versi dokumen hukum. Naikkan saat isi Kebijakan Privasi atau S&K berubah;
 // versi yang disetujui pengguna dicatat di tabel user_consents.
-export const LEGAL_VERSION = '2026-11-30'
+export const LEGAL_VERSION = '2026-12-27'
 
 export const CONTACT = {
   support: 'bantuan@deartra.id',

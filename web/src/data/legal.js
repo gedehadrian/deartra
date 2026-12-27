@@ -98,7 +98,10 @@ export const privacy = {
       id: 'anak',
       title: '7. Usia pengguna',
       body: [
-        'DeArtra hanya untuk pengguna berusia minimal 18 tahun. Pemrosesan data anak wajib mendapat persetujuan orang tua atau wali (Pasal 25 UU 27/2022). Bila kami mengetahui akun dibuat oleh anak tanpa persetujuan tersebut, akun akan ditutup dan datanya dihapus.',
+        'DeArtra hanya untuk pengguna berusia minimal 18 tahun. Anak di bawah 18 tahun tidak boleh mendaftar atau memakai DeArtra, termasuk dengan izin orang tua atau wali.',
+        'Bila kami mengetahui sebuah akun dimiliki oleh anak, akun akan ditutup dan datanya dihapus, kecuali catatan transaksi yang wajib kami simpan menurut hukum. Kamu bisa melaporkannya lewat halaman Bantuan atau email ke ' +
+          CONTACT.privacy +
+          '.',
       ],
     },
     {
